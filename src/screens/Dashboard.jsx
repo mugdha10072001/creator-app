@@ -1,0 +1,103 @@
+import { useState, useRef, useEffect } from "react";
+import Sidebar from "../components/Sidebar.jsx";
+import Modal from "../components/Modal.jsx";
+import CallNotification from "../components/CallNotification.jsx";
+import BookingsIntro from "./bookings/BookingsIntro.jsx";
+import BookingsHome from "./bookings/BookingsHome.jsx";
+import Availability from "./bookings/Availability.jsx";
+import { UPCOMING } from "../utils/calls.js";
+
+export default function Dashboard({ user }) {
+  const [view, setView] = useState("intro"); // intro | bookings | availability | home
+  const [hoursDone, setHoursDone] = useState(false);
+  const [phase, setPhase] = useState("idle"); // idle | window | live
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [joined, setJoined] = useState(null);
+  const guardRef = useRef(null); // Availability registers its unsaved-changes guard here
+  const name = user.first || "Aanya";
+  const kabir = UPCOMING[0];
+
+  // Demo timers: join window opens, then the call starts
+  useEffect(() => {
+    const a = setTimeout(() => { setPhase("window"); setNoteOpen(true); }, 5000);
+    const b = setTimeout(() => { setPhase("live"); setNoteOpen(true); }, 25000);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+
+  // Every navigation goes through here so unsaved changes are caught
+  const navigate = (v) => {
+    const go = () => setView(v);
+    if (guardRef.current?.(go)) return;
+    go();
+  };
+  const openBookings = () => navigate(hoursDone ? "bookings" : "intro");
+
+  const onNavigate = (label) => {
+    if (label === "Bookings") openBookings();
+    else if (label === "Home") navigate("home");
+  };
+
+  const join = (call) => { setJoined(call); setNoteOpen(false); };
+  const remind = () => {
+    setNoteOpen(false);
+    setTimeout(() => setNoteOpen(true), 10000); // demo: "5 min" shortened to 10 s
+  };
+
+  return (
+    <div className="flex min-h-screen bg-white">
+      <Sidebar user={user} active={view === "home" ? "Home" : "Bookings"} onNavigate={onNavigate} />
+
+      <main className="min-w-0 flex-1 px-8 py-8 pb-28">
+        {view === "intro" && (
+          <BookingsIntro done={hoursDone ? 1 : 0} onSetup={() => navigate("availability")} />
+        )}
+        {view === "bookings" && (
+          <BookingsHome phase={phase} onManage={() => navigate("availability")} onJoin={join} />
+        )}
+        {view === "availability" && (
+          <Availability user={user} guardRef={guardRef} onBack={openBookings} onSaved={() => setHoursDone(true)} />
+        )}
+        {view === "home" && (
+          <div className="mx-auto max-w-4xl">
+            <h1 className="text-xl font-semibold text-slate-800">Good afternoon, {name}</h1>
+            <p className="mt-1 text-xs text-neutral-500">Here's what's happening on your page today.</p>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              {[0, 1].map((i) => (
+                <div key={i} className="space-y-3 rounded-xl border border-neutral-200 p-5">
+                  {["60%", "90%", "75%", "85%"].map((w, j) => (
+                    <div key={j} className="h-3 rounded bg-neutral-100" style={{ width: w }} />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {noteOpen && phase !== "idle" && (
+        <CallNotification
+          kind={phase === "live" ? "ongoing" : "upcoming"}
+          call={kabir}
+          onJoin={join}
+          onClose={() => setNoteOpen(false)}
+          onRemind={remind}
+        />
+      )}
+
+      {joined && (
+        <Modal open onClose={() => setJoined(null)} width={340}>
+          <h2 className="text-base font-semibold text-slate-800">You're in the call</h2>
+          <p className="mt-1.5 text-xs text-neutral-500">
+            {joined.type} call with {joined.name}. (Demo screen)
+          </p>
+          <button
+            onClick={() => setJoined(null)}
+            className="mt-5 h-9 w-full rounded-lg bg-red-500 text-sm font-semibold text-white"
+          >
+            Leave call
+          </button>
+        </Modal>
+      )}
+    </div>
+  );
+}
