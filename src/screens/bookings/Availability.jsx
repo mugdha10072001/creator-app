@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import Language from "@mui/icons-material/Language";
 import ShieldOutlined from "@mui/icons-material/ShieldOutlined";
@@ -10,22 +10,46 @@ import NorthEast from "@mui/icons-material/NorthEast";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import WarningAmber from "@mui/icons-material/WarningAmber";
+import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
+import PaymentsOutlined from "@mui/icons-material/PaymentsOutlined";
 import Modal from "../../components/Modal.jsx";
 import {
   DAYS, TIMES, DEFAULT_HOURS, sameHours,
   startOfDay, addDays, sameDay, fmtShort,
 } from "../../utils/bookings.js";
+import { UPCOMING } from "../../utils/calls.js";
 
 const TODAY = startOfDay(new Date());
-// Mock existing bookings used for the clash warning
-const MOCK_BOOKINGS = [
-  { date: addDays(TODAY, 21), name: "Priya Sharma", time: "4:00 PM" },
-  { date: addDays(TODAY, 22), name: "Nike collab call", time: "11:00 AM" },
-];
+const BOOKINGS = UPCOMING.map((c) => ({
+  date: addDays(TODAY, c.offset), name: c.name, time: c.time, type: c.type,
+}));
 
 const TIMEZONES = [
   "Asia/Kolkata (IST)", "Asia/Dubai (GST)", "Europe/London (GMT)", "America/New_York (EST)",
 ];
+const DURATIONS = [15, 30, 45];
+
+const DEFAULTS = {
+  hours: DEFAULT_HOURS,
+  tz: TIMEZONES[0],
+  rules: { gap: "15 min", notice: "24 hours", ahead: "30 days ahead" },
+  unavailable: [{ id: 1, from: addDays(TODAY, 20), to: addDays(TODAY, 23), reason: "Travelling" }],
+  prices: {
+    Video: { 15: 800, 30: 1500, 45: 2200 },
+    Voice: { 15: 800, 30: 1200, 45: 1800 },
+  },
+};
+// Saved values live here so they survive leaving and coming back to this page
+let SAVED = null;
+
+const snapOf = (v) =>
+  JSON.stringify({ h: v.hours, tz: v.tz, r: v.rules, u: v.unavailable.map((x) => x.id), p: v.prices });
+
+const dow = (d) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const rangeLabel = (u) =>
+  u.from.getMonth() === u.to.getMonth()
+    ? `${fmtShort(u.from)}–${u.to.getDate()}`
+    : `${fmtShort(u.from)}–${fmtShort(u.to)}`;
 
 const Card = ({ children, className = "" }) => (
   <section className={`rounded-xl border border-neutral-200 bg-white p-5 ${className}`}>{children}</section>
@@ -66,44 +90,62 @@ function SlotEditor({ edit, setEdit, canRemove, onSave, onCancel, onRemove }) {
   );
 }
 
-/* ---------- Copy hours popover ---------- */
+/* ---------- Copy hours popover (also "copy again": matching days are locked) ---------- */
 function CopyPopover({ from, hours, onClose, onApply }) {
   const [picked, setPicked] = useState([]);
   const others = DAYS.filter((d) => d !== from);
+  const sameDays = others.filter((d) => sameHours(hours[d], hours[from]));
   const toggle = (d) =>
     setPicked((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d]));
+  const summary = hours[from].slots.map((s) => `${s.s} – ${s.e}`).join(", ");
+  const label =
+    picked.length === 0 ? "Copy hours" : picked.length === 1 ? `Copy to ${picked[0]}` : `Copy to ${picked.length} days`;
 
   return (
     <>
       <div className="fixed inset-0 z-10" onClick={onClose} />
-      <div className="absolute right-0 top-6 z-20 w-64 rounded-xl border border-neutral-200 bg-white p-3 text-left shadow-xl">
+      <div className="absolute right-0 top-6 z-20 w-72 rounded-xl border border-neutral-200 bg-white p-3 text-left shadow-xl">
         <p className="text-xs font-semibold text-slate-800">Copy {from}'s hours to</p>
+        <p className="mt-0.5 text-xs text-neutral-500">{summary}</p>
+
+        {sameDays.length > 0 && (
+          <p className="mt-2 rounded-lg bg-neutral-100 px-2.5 py-2 text-xs text-neutral-600">
+            {sameDays.map((d) => d.slice(0, 3)).join(", ")} already have these hours — we're skipping them.
+          </p>
+        )}
+
         <div className="mt-2 flex flex-col">
           {others.map((d) => {
-            const same = sameHours(hours[d], hours[from]);
+            const same = sameDays.includes(d);
             return (
               <label key={d} className={`flex items-center gap-2 py-1.5 text-xs ${same ? "text-neutral-400" : "text-neutral-700"}`}>
                 <input
                   type="checkbox"
                   disabled={same}
-                  checked={picked.includes(d)}
+                  checked={same || picked.includes(d)}
                   onChange={() => toggle(d)}
                   className="size-4 accent-neutral-900"
                 />
                 <span className="flex-1">{d}</span>
                 {same && <span className="text-xs">Same hours</span>}
+                {!same && !hours[d].on && <span className="text-xs text-neutral-400">Unavailable</span>}
               </label>
             );
           })}
         </div>
+
+        <p className="mt-2 text-xs text-neutral-400">Replaces the times on the days you pick.</p>
+
         <div className="mt-3 flex items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 px-2 text-xs font-medium text-neutral-600">Cancel</button>
+          <button onClick={onClose} className="h-8 rounded-lg border border-[#E2E0E6] px-3 text-xs font-semibold text-neutral-700">
+            Cancel
+          </button>
           <button
             disabled={!picked.length}
             onClick={() => onApply(picked)}
             className="h-8 rounded-lg bg-[#18171D] px-3 text-xs font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
           >
-            Copy hours to {picked.length} {picked.length === 1 ? "day" : "days"}
+            {label}
           </button>
         </div>
       </div>
@@ -112,7 +154,7 @@ function CopyPopover({ from, hours, onClose, onApply }) {
 }
 
 /* ---------- Add unavailable days modal ---------- */
-function UnavailableModal({ onClose, onAdd }) {
+function UnavailableModal({ existing, onClose, onAdd }) {
   const [month, setMonth] = useState(new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
   const [range, setRange] = useState({ from: null, to: null });
   const [reason, setReason] = useState("");
@@ -126,108 +168,132 @@ function UnavailableModal({ onClose, onAdd }) {
     ...Array.from({ length: count }, (_, i) => new Date(y, m, i + 1)),
   ];
 
+  const blocked = (d) => existing.some((u) => d >= u.from && d <= u.to);
   const pick = (d) => {
+    if (blocked(d)) return;
     if (!range.from || range.to || d < range.from) setRange({ from: d, to: null });
     else setRange({ from: range.from, to: d });
   };
 
   const from = range.from;
   const to = range.to || range.from;
-  const clashes = from ? MOCK_BOOKINGS.filter((b) => b.date >= from && b.date <= to) : [];
+  const days = from ? Math.round((to - from) / 86400000) + 1 : 0;
+  const clashes = from ? BOOKINGS.filter((b) => b.date >= from && b.date <= to) : [];
   const atCurrentMonth = y === TODAY.getFullYear() && m === TODAY.getMonth();
 
   return (
-    <Modal open onClose={onClose} width={420}>
-      <h2 className="text-base font-semibold text-slate-800">Add unavailable days</h2>
-      <p className="mt-1.5 text-xs text-neutral-500">Pick a date or a range. No one can book you on these days.</p>
-
-      <div className="mt-5 flex items-center justify-between">
-        <button
-          disabled={atCurrentMonth}
-          onClick={() => setMonth(new Date(y, m - 1, 1))}
-          className="grid size-7 place-items-center rounded-md border border-neutral-200 text-neutral-600 disabled:opacity-40"
-          aria-label="Previous month"
-        >
-          <ChevronLeft sx={{ fontSize: 16 }} />
+    <Modal open onClose={onClose} width={440}>
+      <div className="text-left">
+        <button aria-label="Close" onClick={onClose} className="absolute right-4 top-4 text-neutral-400">
+          <Close sx={{ fontSize: 16 }} />
         </button>
-        <span className="text-sm font-semibold text-slate-800">
-          {month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-        </span>
-        <button
-          onClick={() => setMonth(new Date(y, m + 1, 1))}
-          className="grid size-7 place-items-center rounded-md border border-neutral-200 text-neutral-600"
-          aria-label="Next month"
-        >
-          <ChevronRight sx={{ fontSize: 16 }} />
-        </button>
-      </div>
+        <h2 className="text-base font-semibold text-slate-800">Add unavailable days</h2>
+        <p className="mt-1 text-xs text-neutral-500">Pick the days you're not available. No one can book you on these days.</p>
 
-      <div className="mt-3 grid grid-cols-7 gap-y-1 text-center">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <span key={i} className="text-xs text-neutral-400">{d}</span>
-        ))}
-        {cells.map((d, i) => {
-          if (!d) return <span key={i} />;
-          const past = d < TODAY;
-          const isEnd = from && (sameDay(d, from) || sameDay(d, to));
-          const between = from && d > from && d < to;
-          return (
+        <div className="mt-4 rounded-xl border border-neutral-200 p-3">
+          <div className="flex items-center justify-between">
             <button
-              key={i}
-              disabled={past}
-              onClick={() => pick(d)}
-              className={`mx-auto grid size-8 place-items-center rounded-lg text-xs ${
-                isEnd
-                  ? "bg-neutral-900 font-semibold text-white"
-                  : between
-                    ? "bg-neutral-100 text-neutral-900"
-                    : past
-                      ? "text-neutral-300"
-                      : "text-neutral-700 hover:bg-neutral-100"
-              }`}
+              disabled={atCurrentMonth}
+              onClick={() => setMonth(new Date(y, m - 1, 1))}
+              className="grid size-6 place-items-center text-neutral-500 disabled:opacity-30"
+              aria-label="Previous month"
             >
-              {d.getDate()}
+              <ChevronLeft sx={{ fontSize: 16 }} />
             </button>
-          );
-        })}
-      </div>
+            <span className="text-xs font-semibold text-slate-800">
+              {month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+            </span>
+            <button
+              onClick={() => setMonth(new Date(y, m + 1, 1))}
+              className="grid size-6 place-items-center text-neutral-500"
+              aria-label="Next month"
+            >
+              <ChevronRight sx={{ fontSize: 16 }} />
+            </button>
+          </div>
 
-      {from && (
-        <p className="mt-3 rounded-lg bg-neutral-50 px-3 py-2 text-left text-xs text-neutral-600">
-          {fmtShort(from)}, {from.getFullYear()} – {fmtShort(to)}, {to.getFullYear()}
-        </p>
-      )}
-
-      <input
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        placeholder="Add a reason (optional)"
-        className="mt-3 h-9.5 w-full rounded-lg border border-[#E2E0E6] px-3 text-sm outline-none placeholder:text-neutral-500 focus:border-neutral-900"
-      />
-
-      {clashes.length > 0 && (
-        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-800">
-          <p className="flex items-center gap-1 font-semibold">
-            <WarningAmber sx={{ fontSize: 14 }} /> {clashes.length} booked {clashes.length === 1 ? "call falls" : "calls fall"} on these days
-          </p>
-          {clashes.map((b) => (
-            <p key={b.name} className="mt-1">{b.name} · {fmtShort(b.date)}, {b.time}</p>
-          ))}
-          <p className="mt-1">They won't be cancelled. Review them first.</p>
+          <div className="mt-2 grid grid-cols-7 gap-y-1 text-center">
+            {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
+              <span key={d} className="text-xs text-neutral-400">{d}</span>
+            ))}
+            {cells.map((d, i) => {
+              if (!d) return <span key={i} />;
+              const off = d < TODAY || blocked(d);
+              const isEnd = from && (sameDay(d, from) || sameDay(d, to));
+              const between = from && d > from && d < to;
+              return (
+                <button
+                  key={i}
+                  disabled={off}
+                  onClick={() => pick(d)}
+                  className={`mx-auto grid h-8 w-full place-items-center text-xs ${
+                    isEnd
+                      ? "rounded-lg bg-neutral-900 font-semibold text-white"
+                      : between
+                        ? "bg-neutral-100 text-neutral-900"
+                        : off
+                          ? "text-neutral-300"
+                          : "rounded-lg text-neutral-700 hover:bg-neutral-100"
+                  }`}
+                >
+                  {d.getDate()}
+                </button>
+              );
+            })}
+          </div>
+          {existing[0] && (
+            <p className="mt-2 text-xs text-neutral-400">
+              {rangeLabel(existing[0])} is already unavailable ({existing[0].reason})
+            </p>
+          )}
         </div>
-      )}
 
-      <div className="mt-5 flex gap-3">
-        <button onClick={onClose} className="h-9 w-full rounded-lg border border-neutral-200 bg-white text-sm font-semibold text-neutral-800">
-          Cancel
-        </button>
-        <button
-          disabled={!from}
-          onClick={() => onAdd({ id: Date.now(), from, to, reason: reason.trim() || "Unavailable" })}
-          className="h-9 w-full rounded-lg bg-[#18171D] text-sm font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
-        >
-          Add unavailable days
-        </button>
+        {from && (
+          <p className="mt-3 flex items-center gap-2 rounded-lg bg-neutral-100 px-3 py-2 text-xs font-medium text-neutral-700">
+            <CalendarMonthOutlined sx={{ fontSize: 14 }} />
+            {days === 1 ? dow(from) : `${dow(from)} – ${dow(to)}`} · {days} {days === 1 ? "day" : "days"} unavailable
+          </p>
+        )}
+
+        <p className="mt-4 text-xs font-semibold text-neutral-700">
+          Note for yourself <span className="font-normal text-neutral-400">(optional)</span>
+        </p>
+        <input
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="e.g. Goa shoot"
+          className="mt-1.5 h-9.5 w-full rounded-lg border border-[#E2E0E6] px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900"
+        />
+
+        {clashes.length > 0 && (
+          <div className="mt-3 rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-700">
+            <p className="flex items-center gap-1 font-semibold">
+              <WarningAmber sx={{ fontSize: 14 }} />
+              {clashes.length} booked {clashes.length === 1 ? "call falls" : "calls fall"} on these days
+            </p>
+            {clashes.map((b) => (
+              <p key={b.name} className="mt-1.5 text-neutral-700">
+                <span className="font-semibold">{b.name}</span> {dow(b.date)} · {b.time} · {b.type}
+              </p>
+            ))}
+            <p className="mt-2">
+              These calls stay booked. If you can't make one, cancel it from Upcoming — they'll get your booking link to pick another time.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-5 flex justify-end gap-3">
+          <button onClick={onClose} className="h-9 rounded-lg border border-[#E2E0E6] bg-white px-4 text-sm font-semibold text-neutral-800">
+            Cancel
+          </button>
+          <button
+            disabled={!from}
+            onClick={() => onAdd({ id: Date.now(), from, to, reason: reason.trim() || "Unavailable" })}
+            className="h-9 rounded-lg bg-[#18171D] px-4 text-sm font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+          >
+            Add unavailable days
+          </button>
+        </div>
       </div>
     </Modal>
   );
@@ -242,31 +308,31 @@ const chipLabel = (a, b) => {
 
 /* ---------- Page ---------- */
 export default function Availability({ user, onBack, onSaved, guardRef }) {
-  const [hours, setHours] = useState(DEFAULT_HOURS);
-  const [tz, setTz] = useState(TIMEZONES[0]);
-  const [rules, setRules] = useState({ gap: "15 min", notice: "24 hours", ahead: "30 days ahead" });
-  const [unavailable, setUnavailable] = useState([
-    { id: 1, from: addDays(TODAY, 20), to: addDays(TODAY, 23), reason: "Travelling" },
-  ]);
+  const init = SAVED || DEFAULTS;
+  const [tab, setTab] = useState("availability"); // availability | pricing
+  const [hours, setHours] = useState(init.hours);
+  const [tz, setTz] = useState(init.tz);
+  const [rules, setRules] = useState(init.rules);
+  const [unavailable, setUnavailable] = useState(init.unavailable);
+  const [prices, setPrices] = useState(init.prices);
   const [edit, setEdit] = useState(null); // { day, idx, s, e, err }
   const [copyFrom, setCopyFrom] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(false);
-  const [pending, setPending] = useState(null); // navigation waiting on the unsaved-changes modal
+  const [pending, setPending] = useState(null); // { kind: "leave" | "tab", go, to }
 
-  const snapshot = (h = hours) =>
-    JSON.stringify({ h, tz, rules, u: unavailable.map((x) => x.id) });
-  const [savedSnap, setSavedSnap] = useState(snapshot());
-  const dirty = snapshot() !== savedSnap;
+  const current = { hours, tz, rules, unavailable, prices };
+  const [savedSnap, setSavedSnap] = useState(() => snapOf(init));
+  const dirty = snapOf(current) !== savedSnap;
 
   // Lets Dashboard ask "are there unsaved changes?" before navigating away
   useEffect(() => {
     if (!guardRef) return;
     guardRef.current = (go) => {
       if (!dirty) return false;
-      setPending(() => go);
+      setPending({ kind: "leave", go });
       return true;
     };
     return () => {
@@ -275,6 +341,34 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
   });
 
   const link = `creator.link/${user.username || "aanya"}`;
+  const what = tab === "availability" ? "weekly hours" : "prices";
+  const tabName = tab === "availability" ? "Availability" : "Pricing";
+
+  const switchTab = (t) => {
+    if (t === tab) return;
+    if (dirty) setPending({ kind: "tab", go: () => setTab(t), to: t === "pricing" ? "Pricing" : "Availability" });
+    else setTab(t);
+  };
+
+  const restore = () => {
+    const s = SAVED || DEFAULTS;
+    setHours(s.hours); setTz(s.tz); setRules(s.rules); setUnavailable(s.unavailable); setPrices(s.prices);
+    setEdit(null);
+  };
+
+  const save = (after) => {
+    const vals = current;
+    setSaving(true); // "Availability Saving" state
+    setTimeout(() => {
+      SAVED = vals;
+      setSavedSnap(snapOf(vals));
+      setSaving(false);
+      onSaved();
+      setToast(true); // "Changes Saved" toast
+      setTimeout(() => setToast(false), 3000);
+      after?.();
+    }, 900);
+  };
 
   const toggleDay = (d) =>
     setHours((h) => {
@@ -323,17 +417,9 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
     setCopyFrom(null);
   };
 
-  const save = (after) => {
-    const snap = snapshot();
-    setSaving(true); // "Availability Saving" state
-    setTimeout(() => {
-      setSaving(false);
-      setSavedSnap(snap);
-      onSaved();
-      setToast(true); // "Changes Saved" toast
-      setTimeout(() => setToast(false), 3000);
-      after?.();
-    }, 900);
+  const setPrice = (type, mins, v) => {
+    const n = Number(String(v).replace(/\D/g, ""));
+    setPrices((p) => ({ ...p, [type]: { ...p[type], [mins]: n } }));
   };
 
   const copyLink = () => {
@@ -362,8 +448,8 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800">Availability</h1>
-          <p className="mt-1 text-xs text-neutral-500">Set when people can book you, and what your calls cost.</p>
+          <h1 className="font-geist text-[28px] font-semibold leading-none text-[#18171D]">Availability & pricing</h1>
+          <p className="mt-2 text-xs text-neutral-500">Set when people can book you, and what your calls cost.</p>
         </div>
         <div className="flex items-center gap-2">
           <label className="flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E0E6] bg-white px-2.5 text-xs text-neutral-700">
@@ -385,161 +471,215 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
         </div>
       </div>
 
-      <div className="mt-5 grid items-start gap-4 lg:grid-cols-[1fr_320px]">
-        {/* Weekly hours */}
-        <Card>
-          <h2 className="text-sm font-semibold text-slate-800">Weekly hours</h2>
+      {/* Tabs */}
+      <div className="mt-4 inline-flex gap-1 rounded-xl border border-[#E2E0E6] bg-white p-1">
+        {[
+          ["availability", "Availability", CalendarMonthOutlined],
+          ["pricing", "Pricing", PaymentsOutlined],
+        ].map(([k, l, Icon]) => (
+          <button
+            key={k}
+            onClick={() => switchTab(k)}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
+              tab === k ? "bg-[#18171D] text-white" : "text-neutral-600"
+            }`}
+          >
+            <Icon sx={{ fontSize: 14 }} /> {l}
+          </button>
+        ))}
+      </div>
+
+      {tab === "pricing" && (
+        <Card className="mt-5 max-w-2xl">
+          <h2 className="text-sm font-semibold text-slate-800">Call pricing</h2>
           <p className="mt-1 text-xs text-neutral-500">
-            Set when you're free. Fans and brands book from these hours, and you approve every request.
-            Brand calls follow your AI agent's hours while it's on.
+            Set what each call costs. Fans and brands see these prices when they book.
           </p>
-
-          <div className="mt-4">
-            {DAYS.map((d) => {
-              const h = hours[d];
-              const adding = edit && edit.day === d && edit.idx === h.slots.length;
-              return (
-                <div key={d} className="flex items-start gap-3 border-t border-neutral-100 py-3 first:border-t-0">
-                  <input
-                    type="checkbox"
-                    checked={h.on}
-                    onChange={() => toggleDay(d)}
-                    className="mt-1.5 size-4 accent-neutral-900"
-                  />
-                  <span className={`mt-1.5 w-24 text-xs font-semibold ${h.on ? "text-neutral-900" : "text-neutral-400"}`}>{d}</span>
-
-                  <div className="flex flex-1 flex-wrap items-center gap-2">
-                    {!h.on ? (
-                      <span className="mt-1.5 text-xs text-neutral-400">Unavailable</span>
-                    ) : (
-                      <>
-                        {h.slots.map((sl, i) =>
-                          edit && edit.day === d && edit.idx === i ? (
-                            editorFor(d, i)
-                          ) : (
-                            <button
-                              key={i}
-                              onClick={() => startEdit(d, i)}
-                              className="h-8 rounded-lg border border-[#E2E0E6] bg-white px-3 text-xs text-neutral-700 hover:border-neutral-400"
-                            >
-                              {sl.s} – {sl.e}
-                            </button>
-                          ),
-                        )}
-                        {adding ? (
-                          editorFor(d, h.slots.length)
-                        ) : (
-                          <button
-                            aria-label={`Add hours on ${d}`}
-                            onClick={() => startEdit(d, h.slots.length)}
-                            className="grid size-8 place-items-center rounded-lg border border-[#E2E0E6] text-neutral-600 hover:border-neutral-400"
-                          >
-                            <Add sx={{ fontSize: 14 }} />
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-
-                  <div className="relative mt-1.5">
-                    <button
-                      disabled={!h.on}
-                      onClick={() => setCopyFrom(d)}
-                      className="text-xs text-neutral-500 disabled:text-neutral-300"
-                    >
-                      Copy
-                    </button>
-                    {copyFrom === d && (
-                      <CopyPopover from={d} hours={hours} onClose={() => setCopyFrom(null)} onApply={applyCopy} />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-3 flex gap-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
-            <ShieldOutlined sx={{ fontSize: 14 }} className="mt-0.5 shrink-0" />
-            <p>
-              Changes to your hours only apply to new bookings. Calls already booked won't change. Every
-              request needs your approval, and unanswered requests expire after 48h or 2h before the call.
-            </p>
+          <div className="mt-4 grid grid-cols-[90px_repeat(3,1fr)] items-center gap-3">
+            <span />
+            {DURATIONS.map((m) => (
+              <span key={m} className="text-xs text-neutral-400">{m} min</span>
+            ))}
+            {["Video", "Voice"].map((t) => (
+              <Fragment key={t}>
+                <span className="text-xs font-semibold text-neutral-800">{t} call</span>
+                {DURATIONS.map((m) => (
+                  <label
+                    key={m}
+                    className="flex h-9 items-center gap-1 rounded-lg border border-[#E2E0E6] bg-white px-3 text-sm focus-within:border-neutral-900"
+                  >
+                    <span className="text-neutral-400">₹</span>
+                    <input
+                      value={prices[t][m]}
+                      inputMode="numeric"
+                      onChange={(e) => setPrice(t, m, e.target.value)}
+                      className="w-full bg-transparent outline-none"
+                    />
+                  </label>
+                ))}
+              </Fragment>
+            ))}
           </div>
         </Card>
+      )}
 
-        {/* Right column */}
-        <div className="flex flex-col gap-4">
+      {tab === "availability" && (
+        <div className="mt-5 grid items-start gap-4 lg:grid-cols-[1fr_320px]">
+          {/* Weekly hours */}
           <Card>
-            <h2 className="text-sm font-semibold text-slate-800">Unavailable days</h2>
+            <h2 className="text-sm font-semibold text-slate-800">Weekly hours</h2>
             <p className="mt-1 text-xs text-neutral-500">
-              No one can book you on these days. If your AI agent is on, it still takes brand calls.
+              Set when you're free. Fans and brands book from these hours, and you approve every request.
+              Brand calls follow your AI agent's hours while it's on.
             </p>
-            {unavailable.map((u) => {
-              const [mon, days] = chipLabel(u.from, u.to);
-              return (
-                <div key={u.id} className="mt-3 flex items-center gap-3 rounded-lg bg-stone-100 p-2.5">
-                  <div className="text-center leading-tight">
-                    <p className="text-xs text-neutral-500">{mon}</p>
-                    <p className="text-xs font-semibold text-neutral-900">{days}</p>
+
+            <div className="mt-4">
+              {DAYS.map((d) => {
+                const h = hours[d];
+                const adding = edit && edit.day === d && edit.idx === h.slots.length;
+                return (
+                  <div key={d} className="flex items-start gap-3 border-t border-neutral-100 py-3 first:border-t-0">
+                    <input
+                      type="checkbox"
+                      checked={h.on}
+                      onChange={() => toggleDay(d)}
+                      className="mt-1.5 size-4 accent-neutral-900"
+                    />
+                    <span className={`mt-1.5 w-24 text-xs font-semibold ${h.on ? "text-neutral-900" : "text-neutral-400"}`}>{d}</span>
+
+                    <div className="flex flex-1 flex-wrap items-center gap-2">
+                      {!h.on ? (
+                        <span className="mt-1.5 text-xs text-neutral-400">Unavailable</span>
+                      ) : (
+                        <>
+                          {h.slots.map((sl, i) =>
+                            edit && edit.day === d && edit.idx === i ? (
+                              editorFor(d, i)
+                            ) : (
+                              <button
+                                key={i}
+                                onClick={() => startEdit(d, i)}
+                                className="h-8 rounded-lg border border-[#E2E0E6] bg-white px-3 text-xs text-neutral-700 hover:border-neutral-400"
+                              >
+                                {sl.s} – {sl.e}
+                              </button>
+                            ),
+                          )}
+                          {adding ? (
+                            editorFor(d, h.slots.length)
+                          ) : (
+                            <button
+                              aria-label={`Add hours on ${d}`}
+                              onClick={() => startEdit(d, h.slots.length)}
+                              className="grid size-8 place-items-center rounded-lg border border-[#E2E0E6] text-neutral-600 hover:border-neutral-400"
+                            >
+                              <Add sx={{ fontSize: 14 }} />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="relative mt-1.5">
+                      <button
+                        disabled={!h.on}
+                        onClick={() => setCopyFrom(d)}
+                        className="text-xs text-neutral-500 disabled:text-neutral-300"
+                      >
+                        Copy
+                      </button>
+                      {copyFrom === d && (
+                        <CopyPopover from={d} hours={hours} onClose={() => setCopyFrom(null)} onApply={applyCopy} />
+                      )}
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <p className="text-xs font-semibold text-neutral-800">{u.reason}</p>
-                    <p className="text-xs text-neutral-500">Unavailable all day</p>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex gap-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
+              <ShieldOutlined sx={{ fontSize: 14 }} className="mt-0.5 shrink-0" />
+              <p>
+                Changes to your hours only apply to new bookings. Calls already booked won't change. Every
+                request needs your approval, and unanswered requests expire after 48h or 2h before the call.
+              </p>
+            </div>
+          </Card>
+
+          {/* Right column */}
+          <div className="flex flex-col gap-4">
+            <Card>
+              <h2 className="text-sm font-semibold text-slate-800">Unavailable days</h2>
+              <p className="mt-1 text-xs text-neutral-500">
+                No one can book you on these days. If your AI agent is on, it still takes brand calls.
+              </p>
+              {unavailable.map((u) => {
+                const [mon, days] = chipLabel(u.from, u.to);
+                return (
+                  <div key={u.id} className="mt-3 flex items-center gap-3 rounded-lg bg-stone-100 p-2.5">
+                    <div className="text-center leading-tight">
+                      <p className="text-xs text-neutral-500">{mon}</p>
+                      <p className="text-xs font-semibold text-neutral-900">{days}</p>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-xs font-semibold text-neutral-800">{u.reason}</p>
+                      <p className="text-xs text-neutral-500">Unavailable all day</p>
+                    </div>
+                    <button
+                      aria-label="Remove"
+                      onClick={() => setUnavailable((l) => l.filter((x) => x.id !== u.id))}
+                      className="text-neutral-400"
+                    >
+                      <Close sx={{ fontSize: 14 }} />
+                    </button>
                   </div>
-                  <button
-                    aria-label="Remove"
-                    onClick={() => setUnavailable((l) => l.filter((x) => x.id !== u.id))}
-                    className="text-neutral-400"
-                  >
-                    <Close sx={{ fontSize: 14 }} />
-                  </button>
+                );
+              })}
+              <button
+                onClick={() => setAddOpen(true)}
+                className="mt-3 h-9 w-full rounded-lg border border-[#E2E0E6] bg-white text-xs font-semibold text-neutral-800"
+              >
+                Add unavailable days
+              </button>
+            </Card>
+
+            <Card>
+              <h2 className="text-sm font-semibold text-slate-800">Booking rules</h2>
+              <p className="mt-1 text-xs text-neutral-500">Recommended settings. Most creators keep these.</p>
+              {[
+                ["Break between calls", "gap", ["0 min", "5 min", "10 min", "15 min", "30 min"]],
+                ["Notice before a booking", "notice", ["1 hour", "6 hours", "12 hours", "24 hours", "48 hours"]],
+                ["Book up to", "ahead", ["7 days ahead", "14 days ahead", "30 days ahead", "60 days ahead"]],
+              ].map(([label, key, opts]) => (
+                <div key={key} className="mt-3 flex items-center justify-between gap-2">
+                  <span className="text-xs text-neutral-700">{label}</span>
+                  <Pill value={rules[key]} options={opts} onChange={(v) => setRules({ ...rules, [key]: v })} />
                 </div>
-              );
-            })}
-            <button
-              onClick={() => setAddOpen(true)}
-              className="mt-3 h-9 w-full rounded-lg border border-[#E2E0E6] bg-white text-xs font-semibold text-neutral-800"
-            >
-              Add unavailable days
-            </button>
-          </Card>
+              ))}
+              <button
+                onClick={() => setRules({ gap: "15 min", notice: "24 hours", ahead: "30 days ahead" })}
+                className="mt-4 text-xs font-semibold text-neutral-800"
+              >
+                Reset to recommended
+              </button>
+            </Card>
 
-          <Card>
-            <h2 className="text-sm font-semibold text-slate-800">Booking rules</h2>
-            <p className="mt-1 text-xs text-neutral-500">Recommended settings. Most creators keep these.</p>
-            {[
-              ["Break between calls", "gap", ["0 min", "5 min", "10 min", "15 min", "30 min"]],
-              ["Notice before a booking", "notice", ["1 hour", "6 hours", "12 hours", "24 hours", "48 hours"]],
-              ["Book up to", "ahead", ["7 days ahead", "14 days ahead", "30 days ahead", "60 days ahead"]],
-            ].map(([label, key, opts]) => (
-              <div key={key} className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-xs text-neutral-700">{label}</span>
-                <Pill value={rules[key]} options={opts} onChange={(v) => setRules({ ...rules, [key]: v })} />
-              </div>
-            ))}
-            <button
-              onClick={() => setRules({ gap: "15 min", notice: "24 hours", ahead: "30 days ahead" })}
-              className="mt-4 text-xs font-semibold text-neutral-800"
-            >
-              Reset to recommended
-            </button>
-          </Card>
-
-          <Card>
-            <h2 className="text-sm font-semibold text-slate-800">Barter collaborations</h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              Whether brands can offer you a product-exchange deal instead of a paid one, based on your Instagram follower count.
-            </p>
-            <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-neutral-800">
-              <i className="size-1.5 rounded-full bg-neutral-900" />
-              Available to you · under 10,000 Instagram followers
-            </p>
-            <p className="mt-2 text-xs text-neutral-500">
-              AI never takes a barter call, even if your AI agent is on. You'll handle those yourself.
-            </p>
-          </Card>
+            <Card>
+              <h2 className="text-sm font-semibold text-slate-800">Barter collaborations</h2>
+              <p className="mt-1 text-xs text-neutral-500">
+                Whether brands can offer you a product-exchange deal instead of a paid one, based on your Instagram follower count.
+              </p>
+              <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-neutral-800">
+                <i className="size-1.5 rounded-full bg-neutral-900" />
+                Available to you · under 10,000 Instagram followers
+              </p>
+              <p className="mt-2 text-xs text-neutral-500">
+                AI never takes a barter call, even if your AI agent is on. You'll handle those yourself.
+              </p>
+            </Card>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Floating booking page bar */}
       <div className="fixed bottom-5 right-6 z-10 flex items-center gap-3 rounded-full border border-neutral-200 bg-white py-1.5 pl-3 pr-1.5 shadow-lg">
@@ -563,6 +703,7 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
 
       {addOpen && (
         <UnavailableModal
+          existing={unavailable}
           onClose={() => setAddOpen(false)}
           onAdd={(item) => {
             setUnavailable((l) => [...l, item]);
@@ -578,30 +719,37 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
         </div>
       )}
 
-      {/* Unsaved changes modal (leaving the page or switching tabs) */}
+      {/* Unsaved changes: leaving the page, or switching tabs */}
       {pending && (
         <Modal open onClose={() => setPending(null)} width={380}>
-          <h2 className="text-base font-semibold text-slate-800">Save changes to availability?</h2>
-          <p className="mt-1.5 text-xs text-neutral-500">
-            You have unsaved changes. If you leave now, they'll be lost.
-          </p>
-          <div className="mt-5 flex gap-3">
+          <div className="text-left">
+            <h2 className="text-base font-semibold text-slate-800">Save changes to {tabName.toLowerCase()}?</h2>
+            <p className="mt-1.5 text-xs text-neutral-500">
+              {pending.kind === "leave"
+                ? `You changed your ${what}. If you leave now, these changes won't be saved.`
+                : `You changed your ${what}. Save them before you switch to ${pending.to}, or they'll be lost.`}
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => { const go = pending.go; setPending(null); restore(); go(); }}
+                className="h-9 rounded-lg border border-[#E2E0E6] bg-white text-sm font-semibold text-neutral-800"
+              >
+                Discard
+              </button>
+              <button
+                onClick={() => { const go = pending.go; setPending(null); save(go); }}
+                className="h-9 rounded-lg bg-[#18171D] text-sm font-semibold text-white"
+              >
+                {pending.kind === "leave" ? "Save and leave" : "Save availability"}
+              </button>
+            </div>
             <button
-              onClick={() => { const go = pending; setPending(null); go(); }}
-              className="h-9 w-full rounded-lg border border-neutral-200 bg-white text-sm font-semibold text-neutral-800"
+              onClick={() => setPending(null)}
+              className="mt-3 block w-full text-center text-xs font-medium text-neutral-500"
             >
-              Discard
-            </button>
-            <button
-              onClick={() => { const go = pending; setPending(null); save(go); }}
-              className="h-9 w-full rounded-lg bg-[#18171D] text-sm font-semibold text-white"
-            >
-              Save availability
+              {pending.kind === "leave" ? "Keep editing" : `Stay on ${tabName}`}
             </button>
           </div>
-          <button onClick={() => setPending(null)} className="mt-3 text-xs font-medium text-neutral-500">
-            Keep editing
-          </button>
         </Modal>
       )}
     </div>
