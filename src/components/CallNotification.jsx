@@ -4,7 +4,7 @@ export default function CallNotification({ kind, call, onJoin, onClose, onRemind
   const live = kind === "ongoing";
   const first = call.name.split(" ")[0];
   return (
-    <div className="fixed right-6 top-6 z-[1400] w-80 rounded-xl border border-[#E2E0E6] bg-white p-4 text-left shadow-xl">
+    <div className="fixed right-6 top-6 z-1400 w-80 rounded-xl border border-[#E2E0E6] bg-white p-4 text-left shadow-xl">
       <div className="flex items-start gap-3">
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-neutral-100 text-neutral-600">
           <Icon name="video" size={14} />

@@ -484,7 +484,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-[1500] flex -translate-x-1/2 items-center gap-2 rounded-lg bg-[#16A34A] px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+        <div className="fixed bottom-6 left-1/2 z-1500 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-[#16A34A] px-4 py-2.5 text-xs font-medium text-white shadow-lg">
           <Icon name="check" size={13} /> {toast.msg}
           {toast.undo && (
             <button onClick={toast.undo} className="ml-1 font-bold underline">

@@ -18,8 +18,8 @@ export default function RequestPanel({ r, onClose, onDecline, onAccept }) {
   const first = r.name.split(" ")[0];
   return (
     <>
-      <div className="fixed inset-0 z-[1200] bg-black/25" onClick={onClose} />
-      <aside className="fixed right-0 top-0 z-[1201] flex h-full w-full max-w-sm flex-col bg-white text-left text-[#353241] shadow-2xl">
+      <div className="fixed inset-0 z-1200 bg-black/25" onClick={onClose} />
+      <aside className="fixed right-0 top-0 z-1201 flex h-full w-full max-w-sm flex-col bg-white text-left text-[#353241] shadow-2xl">
         <div className="flex items-start gap-3 border-b border-[#E2E0E6] p-5">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-neutral-100 text-sm font-medium">
             {r.name[0]}

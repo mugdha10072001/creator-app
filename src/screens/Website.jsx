@@ -1,122 +1,603 @@
-import { useState } from 'react';
-import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
-import EditOutlined from '@mui/icons-material/EditOutlined';
-import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 
-const COLORS = ['#5b3df5', '#111111', '#16a34a', '#f97316', '#ef4444'];
+import { useState } from "react";
+
+import { Button } from "@mui/material";
+
+import LanguageOutlined from "@mui/icons-material/LanguageOutlined";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
+import ImageOutlined from "@mui/icons-material/ImageOutlined";
+import PersonOutline from "@mui/icons-material/PersonOutline";
+import LinkOutlined from "@mui/icons-material/LinkOutlined";
+import MailOutline from "@mui/icons-material/MailOutline";
+
+const COLORS = [
+  { name: "Purple", value: "#5B2EFF" },
+  { name: "Charcoal", value: "#111111" },
+  { name: "Orange", value: "#F04B16" },
+  { name: "Red", value: "#E52424" },
+];
+
 const FONTS = [
-  { name: 'Inter', css: 'Inter, sans-serif' },
-  { name: 'Playfair', css: 'Georgia, serif' },
-  { name: 'Mono', css: '"Courier New", monospace' },
-  { name: 'Rounded', css: '"Trebuchet MS", sans-serif' },
-];
-const TIPS = [
-  [LanguageOutlined, 'Add your own domain on a paid plan'],
-  [EditOutlined, 'Edit your content any time from the dashboard'],
-  [AutoAwesomeOutlined, 'Replace the demo content with your own'],
+  { name: "Geist", css: "Geist, sans-serif" },
+  { name: "Figtree", css: "Figtree, sans-serif" },
+  { name: "DM Sans", css: "'DM Sans', sans-serif" },
+  { name: "Urbanist", css: "Urbanist, sans-serif" },
 ];
 
-export default function Website({ user, onBack }) {
-  const [color, setColor] = useState(COLORS[0]);
+const FEATURES = [
+  {
+    icon: ImageOutlined,
+    text: "Post exclusive content for your subscribers",
+  },
+  {
+    icon: MailOutline,
+    text: "Sell memberships & one-off unlocks",
+  },
+  {
+    icon: LinkOutlined,
+    text: "Replace every other bio link with this one",
+  },
+];
+
+export default function Website({
+  user = {},
+  onBack,
+  onContinue,
+}) {
+  const [color, setColor] = useState(COLORS[0].value);
   const [font, setFont] = useState(FONTS[0]);
-  const name = `${user.first || 'Aanya'} ${user.last || 'Rajpoot'}`;
+
+  const [activeTab, setActiveTab] = useState("Home");
+
+  const name = `${user?.first || "Maya"} ${user?.last || "Chen"}`;
+
+  const username = user?.username || "maya";
+
+  const handleContinue = () => {
+    if (onContinue) {
+      onContinue();
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-white px-6 py-8">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="text-center text-lg font-semibold text-slate-800">Here's your website</h1>
-        <p className="mt-1 text-center text-xs text-neutral-500">
-          Preview and customize it now. You can always change it later.
-        </p>
+    <div className="min-h-screen w-full bg-white px-4 py-8 sm:px-6">
 
-        <div className="mt-6 grid gap-4 md:grid-cols-[1fr_260px]">
-          {/* Preview */}
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm" style={{ fontFamily: font.css }}>
-            <div className="flex items-center gap-3 border-b border-neutral-100 bg-neutral-50 px-3 py-2">
-              <div className="flex gap-1.5">
-                {[0, 1, 2].map((i) => <i key={i} className="size-2 rounded-full bg-neutral-300" />)}
-              </div>
-              <span className="rounded-md bg-white px-3 py-0.5 text-xs text-neutral-500">
-                creators.app/{user.username || 'you'}
-              </span>
-            </div>
+      <div className="mx-auto w-full max-w-[1440px]">
 
-            <div className="grid gap-4 p-4 md:grid-cols-[190px_1fr]">
-              <div>
-                <div className="h-48 overflow-hidden rounded-xl bg-neutral-200">
-                  {user.photo && <img src={user.photo} alt="" className="size-full object-cover" />}
-                </div>
-                <p className="mt-2 text-sm font-semibold text-neutral-900">{name}</p>
-                <p className="text-xs text-neutral-500">@{user.username || 'you'}</p>
-                <button className="mt-3 h-8 w-full rounded-lg text-xs font-semibold text-white" style={{ background: color }}>
-                  Follow
-                </button>
-                {['Instagram', 'YouTube', 'Website'].map((l) => (
-                  <div key={l} className="mt-2 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs text-neutral-600">{l}</div>
-                ))}
-              </div>
+        {/* PAGE HEADING */}
+        <div className="mb-6 text-center">
 
-              <div>
-                <div className="rounded-xl p-4 text-white" style={{ background: color }}>
-                  <p className="text-sm font-semibold">Join my newsletter</p>
-                  <p className="mt-1 text-xs opacity-80">Weekly tips, straight to your inbox.</p>
-                  <div className="mt-3 inline-block rounded-md bg-white px-3 py-1 text-xs font-semibold text-neutral-900">Subscribe</div>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {[0, 1, 2, 3].map((i) => <div key={i} className="h-28 rounded-lg bg-neutral-200" />)}
-                </div>
-              </div>
-            </div>
-          </div>
+          <h1 className="text-xl font-bold tracking-tight text-[#292933] sm:text-2xl">
+            Here's your website
+          </h1>
 
-          {/* Customize */}
-          <aside>
-            <div className="rounded-xl border border-neutral-200 bg-white p-4">
-              <h3 className="text-sm font-semibold text-slate-800">Make it yours</h3>
-              <p className="mb-2 mt-3 text-xs text-neutral-500">Color</p>
-              <div className="flex gap-2.5">
-                {COLORS.map((c) => (
-                  <button
-                    key={c} aria-label={c} onClick={() => setColor(c)}
-                    className={`size-6 rounded-full ${c === color ? 'outline outline-2 outline-offset-2' : ''}`}
-                    style={{ background: c, outlineColor: c }}
+          <p className="mt-1 text-xs text-[#777780] sm:text-sm">
+            Preview and customize the look — you can always change this later.
+          </p>
+
+        </div>
+
+        {/* MAIN CONTENT */}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.45fr_0.95fr]">
+
+          {/* LEFT: WEBSITE PREVIEW */}
+          <div
+            className="min-w-0 overflow-hidden rounded-xl border border-[#E8E8EC] bg-white shadow-sm"
+            style={{ fontFamily: font.css }}
+          >
+
+            {/* BROWSER HEADER */}
+            <div className="flex h-10 items-center gap-3 border-b border-[#EEEEF0] bg-[#F8F8F8] px-3">
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {["#D8D8D8", "#D8D8D8", "#D8D8D8"].map((c, i) => (
+                  <span
+                    key={i}
+                    className="size-2 rounded-full"
+                    style={{ backgroundColor: c }}
                   />
                 ))}
               </div>
-              <p className="mb-2 mt-4 text-xs text-neutral-500">Font</p>
-              <div className="flex flex-col gap-2">
-                {FONTS.map((f) => (
+
+              <div className="flex min-w-0 items-center gap-1 rounded-full bg-white px-3 py-1 text-[9px] text-[#777777]">
+                <LanguageOutlined sx={{ fontSize: 10 }} />
+                <span className="truncate">
+                  creators.app/{username}
+                </span>
+              </div>
+
+            </div>
+
+            {/* WEBSITE NAVIGATION */}
+            <div className="flex h-9 items-center justify-between border-b border-[#F0F0F0] px-3 sm:px-5">
+
+              <div className="flex items-center gap-4 text-[9px] font-medium text-[#555555]">
+                {["Home", "Exclusive"].map((tab) => (
                   <button
-                    key={f.name} onClick={() => setFont(f)}
-                    className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm ${
-                      f.name === font.name ? 'border-neutral-900 bg-neutral-100' : 'border-neutral-200 bg-white'
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    className={`transition-colors ${
+                      activeTab === tab
+                        ? "font-bold text-[#222222]"
+                        : "text-[#777777]"
                     }`}
                   >
-                    <span className="text-base" style={{ fontFamily: f.css }}>Aa</span>{f.name}
+                    {tab}
                   </button>
                 ))}
               </div>
+
+              <div className="flex items-center gap-2">
+
+                <button className="text-[9px] text-[#333333]">
+                  Log In
+                </button>
+
+                <button
+                  className="rounded px-3 py-1 text-[9px] font-semibold text-white"
+                  style={{ backgroundColor: color }}
+                >
+                  Join
+                </button>
+
+                <span className="text-[10px] text-[#777777]">
+                  ⋮
+                </span>
+
+              </div>
             </div>
 
-            <ul className="mt-3 flex flex-col gap-2 rounded-xl border border-neutral-200 bg-white p-4">
-              {TIPS.map(([Icon, text]) => (
-                <li key={text} className="flex items-start gap-2 text-xs text-neutral-600">
-                  <Icon sx={{ fontSize: 14 }} className="mt-0.5 text-neutral-400" />{text}
-                </li>
-              ))}
-            </ul>
+            {/* WEBSITE BODY */}
+            <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-[0.88fr_1.65fr_0.85fr] sm:gap-2 sm:p-4">
+
+              {/* CREATOR PROFILE */}
+              <div className="min-w-0">
+
+                {/* Profile Photo */}
+                <div className="relative">
+
+                  <div className="h-40 overflow-hidden rounded-xl bg-[#E5E5E5] sm:h-32 lg:h-40">
+
+                    {user?.photo ? (
+                      <img
+                        src={user.photo}
+                        alt={name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#D8D6D0] to-[#A9A9A9]">
+                        <PersonOutline
+                          sx={{
+                            fontSize: 55,
+                            color: "#FFFFFF",
+                          }}
+                        />
+                      </div>
+                    )}
+
+                  </div>
+
+                  {/* Avatar */}
+                  <div
+                    className="absolute -bottom-5 left-1/2 flex size-10 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-[3px] bg-white text-xs font-bold text-white"
+                    style={{ borderColor: color, backgroundColor: color }}
+                  >
+                    {user?.photo ? (
+                      <img
+                        src={user.photo}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      name.charAt(0)
+                    )}
+                  </div>
+
+                </div>
+
+                {/* Creator Information */}
+                <div className="pt-7 text-center">
+
+                  <h3 className="text-[11px] font-bold text-[#252525]">
+                    {name}
+                  </h3>
+
+                  <p className="mt-0.5 text-[9px] text-[#888888]">
+                    @{username}
+                  </p>
+
+                  <p className="mt-2 text-[9px] leading-relaxed text-[#777777]">
+                    Creator sharing lifestyle, creativity and exclusive content.
+                  </p>
+
+                  {/* Profile Buttons */}
+                  <div className="mt-3 flex items-center gap-1.5">
+
+                    <button
+                      className="flex-1 rounded-md px-2 py-2 text-[9px] font-semibold text-white"
+                      style={{ backgroundColor: color }}
+                    >
+                      Send Enquiry
+                    </button>
+
+                    <button className="flex-1 rounded-md border border-[#EEEEEE] bg-white px-2 py-2 text-[9px] text-[#444444]">
+                      Connect
+                    </button>
+
+                  </div>
+
+                  {/* Highlights */}
+                  <div className="mt-4 rounded-lg bg-[#F7F7F7] p-2 text-left">
+
+                    <p className="text-[10px] font-bold text-[#333333]">
+                      Highlights
+                    </p>
+
+                    <div className="mt-3 flex justify-between text-[8px] text-[#888888]">
+                      <span>Posts</span>
+                      <span>Videos</span>
+                      <span>Stories</span>
+                    </div>
+
+                  </div>
+
+                </div>
+              </div>
+
+              {/* MAIN CONTENT PREVIEW */}
+              <div className="min-w-0">
+
+                {/* Categories */}
+                <div className="mb-2 flex items-center gap-2">
+
+                  <span
+                    className="rounded-full px-2 py-1 text-[8px] font-semibold text-white"
+                    style={{ backgroundColor: color }}
+                  >
+                    All
+                  </span>
+
+                  <span className="text-[8px] text-[#777777]">
+                    Members Only
+                  </span>
+
+                  <span className="text-[8px] text-[#777777]">
+                    Public
+                  </span>
+
+                </div>
+
+                {/* Post Title */}
+                <h3 className="mb-2 text-[10px] font-bold text-[#333333]">
+                  Recent
+                </h3>
+
+                {/* Post Image Grid */}
+                <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-lg">
+
+                  <div className="col-span-2 row-span-2 flex h-32 items-center justify-center bg-[#D8D8D8] sm:h-32 lg:h-36">
+                    <ImageOutlined sx={{ fontSize: 18, color: "#888888" }} />
+                  </div>
+
+                  <div className="flex h-[63px] items-center justify-center bg-[#D8D8D8]">
+                    <ImageOutlined sx={{ fontSize: 15, color: "#888888" }} />
+                  </div>
+
+                  <div className="flex h-[63px] items-center justify-center bg-[#D8D8D8]">
+                    <ImageOutlined sx={{ fontSize: 15, color: "#888888" }} />
+                  </div>
+
+                </div>
+
+                <h4 className="mt-3 text-[9px] font-semibold text-[#333333]">
+                  Sunday market haul – what's in my creative bag this week
+                </h4>
+
+                <p className="mt-2 text-[9px] leading-relaxed text-[#777777]">
+                  Here's a little look into my latest creative journey.
+                  Sharing my favorite moments, inspiration and behind-the-scenes
+                  updates with you.
+                </p>
+
+                <p className="mt-2 text-[9px] leading-relaxed text-[#777777]">
+                  These are the things I love creating and sharing with my
+                  community. Stay tuned for more exclusive content.
+                </p>
+
+                {/* Additional Images */}
+                <div className="mt-3 grid grid-cols-2 gap-1">
+
+                  <div className="flex h-24 items-center justify-center rounded bg-[#D5D5D5]">
+                    <ImageOutlined sx={{ fontSize: 16, color: "#888888" }} />
+                  </div>
+
+                  <div className="grid grid-rows-2 gap-1">
+
+                    <div className="flex items-center justify-center rounded bg-[#D5D5D5]">
+                      <ImageOutlined sx={{ fontSize: 14, color: "#888888" }} />
+                    </div>
+
+                    <div className="flex items-center justify-center rounded bg-[#D5D5D5]">
+                      <ImageOutlined sx={{ fontSize: 14, color: "#888888" }} />
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <p className="mt-2 text-[8px] text-[#888888]">
+                  Studio shoot
+                </p>
+
+              </div>
+
+              {/* SUBSCRIPTIONS */}
+              <div className="flex min-w-0 flex-col gap-3">
+
+                {/* Subscription Banner */}
+                <div
+                  className="flex min-h-[125px] flex-col justify-between rounded-xl p-3 text-white"
+                  style={{ backgroundColor: color }}
+                >
+
+                  <div>
+                    <p className="text-[8px] opacity-80">
+                      CREATOR MEMBERSHIP
+                    </p>
+
+                    <h3 className="mt-3 text-[11px] font-bold">
+                      Live Q&A: Building a Slow Morning Routine
+                    </h3>
+                  </div>
+
+                  <button className="mt-3 w-fit rounded bg-white px-3 py-1 text-[8px] font-semibold text-[#222222]">
+                    Get Exclusive
+                  </button>
+
+                </div>
+
+                {/* Subscription Cards */}
+                <div className="rounded-lg bg-[#F4F4F4] p-2">
+
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[9px] font-bold text-[#333333]">
+                      Subscriptions
+                    </h4>
+
+                    <span className="text-[8px] text-[#777777]">
+                      View all
+                    </span>
+                  </div>
+
+                  <p className="mt-3 text-[8px] text-[#888888]">
+                    Community
+                  </p>
+
+                  <p className="mt-1 text-[11px] font-bold text-[#333333]">
+                    ₹199<span className="text-[8px] font-normal">/mo</span>
+                  </p>
+
+                  <button
+                    className="mt-2 w-full rounded-md py-1.5 text-[9px] font-semibold text-white"
+                    style={{ backgroundColor: color }}
+                  >
+                    Subscribe
+                  </button>
+
+                </div>
+
+                <div className="rounded-lg bg-[#F4F4F4] p-2">
+
+                  <p className="text-[8px] text-[#888888]">
+                    Inner Circle
+                  </p>
+
+                  <p className="mt-1 text-[11px] font-bold text-[#333333]">
+                    ₹599<span className="text-[8px] font-normal">/mo</span>
+                  </p>
+
+                  <button
+                    className="mt-2 w-full rounded-md py-1.5 text-[9px] font-semibold text-white"
+                    style={{ backgroundColor: color }}
+                  >
+                    Subscribe
+                  </button>
+
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+
+          {/* RIGHT: CUSTOMIZATION PANEL */}
+          <aside className="flex min-w-0 flex-col gap-3">
+
+            {/* MAKE IT YOURS CARD */}
+            <div className="rounded-xl border border-[#E8E8EC] bg-white p-4 shadow-sm sm:p-5">
+
+              <h2 className="text-sm font-bold text-[#292933]">
+                Make it yours
+              </h2>
+
+              <p className="mt-3 text-[11px] text-[#777780]">
+                Pick a look for your site. You can change this anytime.
+              </p>
+
+              {/* COLOR OPTIONS */}
+              <p className="mb-3 mt-5 text-[11px] font-medium text-[#666666]">
+                Color
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4">
+
+                {COLORS.map((c) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => setColor(c.value)}
+                    aria-label={`Select ${c.name} color`}
+                    aria-pressed={color === c.value}
+                    className="group flex flex-col items-center gap-2"
+                  >
+
+                    <span
+                      className={`size-6 rounded-full transition-all ${
+                        color === c.value
+                          ? "outline outline-2 outline-offset-2"
+                          : ""
+                      }`}
+                      style={{
+                        backgroundColor: c.value,
+                        outlineColor: c.value,
+                      }}
+                    />
+
+                    <span className="text-[9px] text-[#777777]">
+                      {c.name}
+                    </span>
+
+                  </button>
+                ))}
+
+              </div>
+
+              {/* FONT OPTIONS */}
+              <p className="mb-3 mt-6 text-[11px] font-medium text-[#666666]">
+                Font
+              </p>
+
+              <div className="flex flex-col gap-2">
+
+                {FONTS.map((f) => (
+                  <button
+                    key={f.name}
+                    type="button"
+                    onClick={() => setFont(f)}
+                    aria-pressed={font.name === f.name}
+                    className={`flex h-10 items-center gap-3 rounded-lg border px-3 text-left transition-all ${
+                      font.name === f.name
+                        ? "border-[#555555] bg-[#F4F4F4] ring-1 ring-[#555555]"
+                        : "border-[#EEEEEE] bg-[#F5F5F5] hover:border-[#BBBBBB]"
+                    }`}
+                  >
+
+                    <span
+                      className="text-sm font-medium text-[#555555]"
+                      style={{ fontFamily: f.css }}
+                    >
+                      Aa
+                    </span>
+
+                    <span
+                      className="text-xs text-[#555555]"
+                      style={{ fontFamily: f.css }}
+                    >
+                      {f.name}
+                    </span>
+
+                  </button>
+                ))}
+
+              </div>
+
+            </div>
+
+            {/* FEATURES CARD */}
+            <div className="rounded-xl border border-[#E8E8EC] bg-white p-4 shadow-sm sm:p-5">
+
+              <div className="flex flex-col gap-4">
+
+                {FEATURES.map(({ icon: Icon, text }) => (
+                  <div
+                    key={text}
+                    className="flex items-center gap-3"
+                  >
+
+                    <Icon
+                      sx={{
+                        fontSize: 16,
+                        color: "#777780",
+                      }}
+                    />
+
+                    <p className="text-[11px] text-[#666666]">
+                      {text}
+                    </p>
+
+                  </div>
+                ))}
+
+              </div>
+
+            </div>
+
           </aside>
+
         </div>
 
-        <div className="mt-5 flex gap-3">
-          <button className="h-9 rounded-lg bg-accent px-4 text-sm font-semibold text-white">
-            Continue building my website
-          </button>
-          <button onClick={onBack} className="h-9 rounded-lg bg-neutral-100 px-4 text-sm font-semibold text-neutral-800">
-            Go to dashboard
-          </button>
+        {/* BOTTOM ACTION BUTTONS */}
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+
+          <Button
+            variant="contained"
+            disableElevation
+            onClick={handleContinue}
+            sx={{
+              minWidth: "auto",
+              height: "40px",
+              padding: "0 20px",
+              borderRadius: "6px",
+              backgroundColor: color,
+              color: "#FFFFFF",
+              fontFamily: "Inter, sans-serif",
+              fontSize: "12px",
+              fontWeight: 600,
+              textTransform: "none",
+              boxShadow: "none",
+
+              "&:hover": {
+                backgroundColor: color,
+                filter: "brightness(0.9)",
+                boxShadow: "none",
+              },
+            }}
+          >
+            Complete Building the Website
+          </Button>
+
+          <Button
+            variant="outlined"
+            disableRipple
+            onClick={onBack}
+            sx={{
+              minWidth: "auto",
+              height: "40px",
+              padding: "0 20px",
+              borderRadius: "6px",
+              border: "1px solid #E5E5E5",
+              backgroundColor: "#FAFAFA",
+              color: "#555555",
+              fontFamily: "Inter, sans-serif",
+              fontSize: "12px",
+              fontWeight: 500,
+              textTransform: "none",
+
+              "&:hover": {
+                backgroundColor: "#F3F3F3",
+                borderColor: "#DDDDDD",
+              },
+            }}
+          >
+            Skip to Dashboard
+          </Button>
+
         </div>
+
       </div>
+
     </div>
   );
 }

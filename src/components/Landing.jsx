@@ -3,20 +3,20 @@ import { Button } from "@mui/material";
 
 export default function Landing({ onSignIn, onJoin }) {
   return (
-    <div className="min-h-screen w-full bg-white font-sans text-[#333333]">
+    <div className="min-h-screen w-full bg-white font-['Inter',sans-serif] text-[#333333]">
 
       {/* Header */}
       <header className="flex h-12 w-full items-center justify-between border-b border-[#eeeeee] bg-white px-5 md:px-8">
 
         {/* Logo Placeholder */}
-        <div className="h-5 w-[85px] bg-[#dedede]" />
+        <div className="h-[18px] w-[82px] shrink-0 bg-[#dedede]" />
 
         {/* Navigation */}
         <nav className="hidden items-center gap-7 text-[11px] font-normal text-[#666666] md:flex">
           {[1, 2, 3, 4].map((n) => (
             <a
               key={n}
-              href="#"
+              href={`#nav-${n}`}
               className="cursor-pointer transition-colors hover:text-black"
             >
               Nav {n}
@@ -25,8 +25,9 @@ export default function Landing({ onSignIn, onJoin }) {
         </nav>
 
         {/* Header Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
 
+          {/* Sign In */}
           <Button
             size="small"
             color="inherit"
@@ -37,17 +38,20 @@ export default function Landing({ onSignIn, onJoin }) {
               height: "30px",
               padding: "5px 8px",
               color: "#333333",
+              fontFamily: "Inter, sans-serif",
               fontSize: "11px",
               fontWeight: 400,
               lineHeight: 1.5,
               textTransform: "none",
               borderRadius: "3px",
               boxShadow: "none",
+              whiteSpace: "nowrap",
             }}
           >
             Sign In
           </Button>
 
+          {/* Join as a Creator */}
           <Button
             size="small"
             variant="contained"
@@ -60,6 +64,7 @@ export default function Landing({ onSignIn, onJoin }) {
               padding: "6px 14px",
               backgroundColor: "#333333",
               color: "#ffffff",
+              fontFamily: "Inter, sans-serif",
               fontSize: "11px",
               fontWeight: 400,
               lineHeight: 1.5,
@@ -67,6 +72,7 @@ export default function Landing({ onSignIn, onJoin }) {
               border: "1px solid #333333",
               borderRadius: "3px",
               boxShadow: "none",
+              whiteSpace: "nowrap",
 
               "&:hover": {
                 backgroundColor: "#555555",
@@ -77,12 +83,11 @@ export default function Landing({ onSignIn, onJoin }) {
           >
             Join as a Creator
           </Button>
-
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="mx-auto w-full px-5 pt-[72px] pb-10 text-center">
+      {/* Main Hero Section */}
+      <main className="mx-auto w-full px-5 pb-10 pt-[72px] text-center">
 
         {/* Eyebrow Text */}
         <p className="mb-4 text-[9px] font-normal tracking-[1.5px] text-[#999999]">
@@ -90,12 +95,29 @@ export default function Landing({ onSignIn, onJoin }) {
         </p>
 
         {/* Main Heading */}
-        <h1 className="mx-auto mb-4 max-w-[550px] text-[32px] font-bold leading-[1.2] tracking-[-0.5px] text-[#333333] md:text-[36px]">
+        <h1
+          className="
+            mx-auto mb-4
+            w-full max-w-[760px]
+            font-['Inter',sans-serif]
+            text-[36px] font-bold
+            leading-[1]
+            tracking-normal
+            text-[#333333]
+            md:text-[48px]
+          "
+        >
           Lo-Fi Dummy Headline Goes Here
         </h1>
 
         {/* Supporting Description */}
-        <p className="mx-auto mb-3 max-w-[420px] text-[13px] font-normal leading-[18px] text-[#888888]">
+        <p className="
+          mx-auto mb-3
+          w-full max-w-[420px]
+          text-[13px] font-normal
+          leading-[18px]
+          text-[#888888]
+        ">
           Placeholder supporting copy for the dummy landing page. This
           text stands in for real messaging until content is finalized.
         </p>
@@ -111,11 +133,12 @@ export default function Landing({ onSignIn, onJoin }) {
             disableRipple
             sx={{
               boxSizing: "border-box",
-              height: "29px",
-              minWidth: "82px",
+              height: "32px",
+              minWidth: "94px",
               padding: "0 12px",
               backgroundColor: "#555555",
               color: "#ffffff",
+              fontFamily: "Inter, sans-serif",
               fontSize: "10px",
               fontWeight: 400,
               lineHeight: 1.5,
@@ -141,11 +164,12 @@ export default function Landing({ onSignIn, onJoin }) {
             disableRipple
             sx={{
               boxSizing: "border-box",
-              height: "29px",
-              minWidth: "82px",
+              height: "32px",
+              minWidth: "94px",
               padding: "0 12px",
               backgroundColor: "#ffffff",
               color: "#555555",
+              fontFamily: "Inter, sans-serif",
               fontSize: "10px",
               fontWeight: 400,
               lineHeight: 1.5,
@@ -161,11 +185,20 @@ export default function Landing({ onSignIn, onJoin }) {
           >
             Learn More
           </Button>
-
         </div>
 
         {/* Image Placeholder */}
-        <div className="mx-auto mt-6 grid min-h-[350px] w-full max-w-4xl place-items-center bg-[#dedede] text-xs text-[#888888]">
+        <div
+          className="
+            mx-auto mt-[15px]
+            grid min-h-[340px]
+            w-full max-w-[740px]
+            place-items-center
+            bg-[#dedede]
+            text-xs font-normal
+            text-[#888888]
+          "
+        >
           IMAGE PLACEHOLDER
         </div>
 
