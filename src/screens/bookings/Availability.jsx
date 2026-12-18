@@ -448,7 +448,7 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-geist text-[28px] font-semibold leading-none text-[#18171D]">Availability & pricing</h1>
+          <h1 className="font-geist text-[28px] font-semibold leading-none text-[#18171D]">Availability </h1>
           <p className="mt-2 text-xs text-neutral-500">Set when people can book you, and what your calls cost.</p>
         </div>
         <div className="flex items-center gap-2">
