@@ -52,6 +52,12 @@ const rangeLabel = (u) =>
     ? `${fmtShort(u.from)}–${u.to.getDate()}`
     : `${fmtShort(u.from)}–${fmtShort(u.to)}`;
 
+// "3:00 PM – 6:00 PM" -> "3:00 – 6:00 PM" (drop the start's AM/PM when it matches the end's)
+const slotLabel = (sl) =>
+  `${sl.s.slice(-2) === sl.e.slice(-2) ? sl.s.slice(0, -3) : sl.s} – ${sl.e}`;
+// ["Mon", "Wed", "Fri"] -> "Mon, Wed and Fri"
+const joinDays = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+
 const Card = ({ children, className = "" }) => (
   <section className={`rounded-xl border border-neutral-200 bg-white p-5 ${className}`}>{children}</section>
 );
@@ -99,25 +105,69 @@ const Checkbox = ({ checked, onChange, label }) => (
   </button>
 );
 
+/* Custom time dropdown: selected time gets a check, as in the design */
+function TimeSelect({ value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={`inline-flex h-7 items-center gap-1 rounded-lg border bg-white pl-2.5 pr-1.5 text-[10px] text-neutral-700 ${
+          open ? "border-neutral-900" : "border-[#E2E0E6]"
+        }`}
+      >
+        {value}
+        <KeyboardArrowDown sx={{ fontSize: 14 }} className="text-neutral-500" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <ul className="absolute left-0 top-8 z-20 max-h-44 w-28 overflow-auto rounded-lg border border-neutral-200 bg-white py-1 shadow-lg">
+            {options.map((o) => (
+              <li key={o}>
+                <button
+                  type="button"
+                  ref={o === value ? (el) => el?.scrollIntoView({ block: "nearest" }) : null}
+                  onClick={() => {
+                    onChange(o);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-[10px] hover:bg-neutral-50 ${
+                    o === value ? "font-medium text-neutral-900" : "text-neutral-600"
+                  }`}
+                >
+                  {o}
+                  {o === value && <Check sx={{ fontSize: 12 }} />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </span>
+  );
+}
+
 /* ---------- Inline slot editor (Add hours) ---------- */
 function SlotEditor({ edit, setEdit, canRemove, onSave, onCancel, onRemove }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-neutral-900 bg-white p-1">
-      <Pill value={edit.s} options={TIMES.slice(0, -1)} onChange={(v) => setEdit({ ...edit, s: v, err: "" })} />
-      <span className="text-xs text-neutral-400">–</span>
-      <Pill value={edit.e} options={TIMES.slice(1)} onChange={(v) => setEdit({ ...edit, e: v, err: "" })} />
-      <button aria-label="Save hours" onClick={onSave} className="grid size-7 place-items-center rounded-md bg-neutral-900 text-white">
-        <Check sx={{ fontSize: 14 }} />
+      <TimeSelect value={edit.s} options={TIMES.slice(0, -1)} onChange={(v) => setEdit({ ...edit, s: v, err: "" })} />
+      <span className="text-[10px] text-neutral-400">–</span>
+      <TimeSelect value={edit.e} options={TIMES.slice(1)} onChange={(v) => setEdit({ ...edit, e: v, err: "" })} />
+      <button aria-label="Save hours" onClick={onSave} className="grid size-7 place-items-center rounded-lg bg-[#18171D] text-white">
+        <Check sx={{ fontSize: 13 }} />
       </button>
       {canRemove && (
-        <button aria-label="Remove hours" onClick={onRemove} className="grid size-7 place-items-center rounded-md border border-neutral-200 text-neutral-500">
-          <DeleteOutline sx={{ fontSize: 14 }} />
+        <button aria-label="Remove hours" onClick={onRemove} className="grid size-7 place-items-center rounded-lg border border-neutral-200 text-neutral-500">
+          <DeleteOutline sx={{ fontSize: 13 }} />
         </button>
       )}
-      <button aria-label="Cancel" onClick={onCancel} className="grid size-7 place-items-center rounded-md text-neutral-400">
-        <Close sx={{ fontSize: 14 }} />
+      <button aria-label="Cancel" onClick={onCancel} className="grid size-7 place-items-center rounded-lg border border-neutral-200 text-neutral-500">
+        <Close sx={{ fontSize: 13 }} />
       </button>
-      {edit.err && <span className="w-full px-1 text-xs text-red-600">{edit.err}</span>}
+      {edit.err && <span className="w-full px-1 text-[9px] text-red-600">{edit.err}</span>}
     </div>
   );
 }
@@ -129,53 +179,69 @@ function CopyPopover({ from, hours, onClose, onApply }) {
   const sameDays = others.filter((d) => sameHours(hours[d], hours[from]));
   const toggle = (d) =>
     setPicked((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d]));
-  const summary = hours[from].slots.map((s) => `${s.s} – ${s.e}`).join(", ");
+  const summary = hours[from].slots.map(slotLabel).join(", ");
   const label =
     picked.length === 0 ? "Copy hours" : picked.length === 1 ? `Copy to ${picked[0]}` : `Copy to ${picked.length} days`;
 
   return (
     <>
       <div className="fixed inset-0 z-10" onClick={onClose} />
-      <div className="absolute right-0 top-6 z-20 w-72 rounded-xl border border-neutral-200 bg-white p-3 text-left shadow-xl">
-        <p className="text-xs font-semibold text-slate-800">Copy {from}'s hours to</p>
-        <p className="mt-0.5 text-xs text-neutral-500">{summary}</p>
+      <div className="absolute right-0 top-6 z-20 w-64 rounded-xl border border-neutral-200 bg-white p-3 text-left shadow-xl">
+        <p className="text-[10px] font-semibold text-slate-800">Copy {from}'s hours to</p>
+        <p className="mt-0.5 text-[9px] text-neutral-500">{summary}</p>
 
         {sameDays.length > 0 && (
-          <p className="mt-2 rounded-lg bg-neutral-100 px-2.5 py-2 text-xs text-neutral-600">
-            {sameDays.map((d) => d.slice(0, 3)).join(", ")} already have these hours — we're skipping them.
+          <p className="mt-2 rounded-lg bg-neutral-100 px-2.5 py-2 text-[9px] leading-relaxed text-neutral-600">
+            {joinDays(sameDays.map((d) => d.slice(0, 3)))} already {sameDays.length === 1 ? "has" : "have"} these
+            hours — nothing to copy there.
           </p>
         )}
 
         <div className="mt-2 flex flex-col">
           {others.map((d) => {
             const same = sameDays.includes(d);
+            const on = same || picked.includes(d);
             return (
-              <label key={d} className={`flex items-center gap-2 py-1.5 text-xs ${same ? "text-neutral-400" : "text-neutral-700"}`}>
-                <input
-                  type="checkbox"
-                  disabled={same}
-                  checked={same || picked.includes(d)}
-                  onChange={() => toggle(d)}
-                  className="size-4 accent-neutral-900"
-                />
+              <button
+                key={d}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                disabled={same}
+                onClick={() => toggle(d)}
+                className={`flex items-center gap-2 py-1.5 text-left text-[10px] ${
+                  same ? "text-neutral-400" : "text-neutral-700"
+                }`}
+              >
+                <span
+                  className={`grid size-4 shrink-0 place-items-center rounded border text-white ${
+                    on
+                      ? same
+                        ? "border-neutral-300 bg-neutral-300"
+                        : "border-[#18171D] bg-[#18171D]"
+                      : "border-neutral-300 bg-white"
+                  }`}
+                >
+                  {on && <Check sx={{ fontSize: 12 }} />}
+                </span>
                 <span className="flex-1">{d}</span>
-                {same && <span className="text-xs">Same hours</span>}
-                {!same && !hours[d].on && <span className="text-xs text-neutral-400">Unavailable</span>}
-              </label>
+                {same && <span className="text-[9px]">Same hours</span>}
+                {!same && !hours[d].on && <span className="text-[9px] text-neutral-400">Turns it on</span>}
+              </button>
             );
           })}
         </div>
 
-        <p className="mt-2 text-xs text-neutral-400">Replaces the times on the days you pick.</p>
+        <p className="mt-2 text-[9px] text-neutral-400">Replaces the times on the days you pick.</p>
 
         <div className="mt-3 flex items-center justify-end gap-2">
-          <button onClick={onClose} className="h-8 rounded-lg border border-[#E2E0E6] px-3 text-xs font-semibold text-neutral-700">
+          <button onClick={onClose} className="h-7 rounded-lg border border-[#E2E0E6] bg-white px-3 text-[10px] font-semibold text-neutral-700">
             Cancel
           </button>
           <button
             disabled={!picked.length}
             onClick={() => onApply(picked)}
-            className="h-8 rounded-lg bg-[#18171D] px-3 text-xs font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+            className="h-7 rounded-lg bg-[#18171D] px-3 text-[10px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             {label}
           </button>
@@ -213,19 +279,38 @@ function UnavailableModal({ existing, onClose, onAdd }) {
   const clashes = from ? BOOKINGS.filter((b) => b.date >= from && b.date <= to) : [];
   const atCurrentMonth = y === TODAY.getFullYear() && m === TODAY.getMonth();
 
+  // Day cell look: dark ends, light grey band between, grey when not selectable
+  const dayClass = (d) => {
+    const isStart = from && sameDay(d, from);
+    const isEnd = from && sameDay(d, to);
+    if (isStart || isEnd)
+      return `bg-[#18171D] font-medium text-white ${
+        isStart && isEnd ? "rounded-lg" : isStart ? "rounded-l-lg" : "rounded-r-lg"
+      }`;
+    if (from && d > from && d < to) return "bg-[#E4E2E8] text-[#18171D]";
+    if (d < TODAY || blocked(d)) return "text-[#C4C2C9]";
+    return "rounded-lg text-[#18171D] hover:bg-neutral-100";
+  };
+
   return (
     <Modal open onClose={onClose} width={440}>
-      <div className="text-left">
-        <button aria-label="Close" onClick={onClose} className="absolute right-4 top-4 text-neutral-400">
-          <Close sx={{ fontSize: 14 }} />
+      {/* -m-3 trims the Modal's 36px padding to 24px, as in the design */}
+      <div className="-m-3 text-left">
+        <button
+          aria-label="Close"
+          onClick={onClose}
+          className="absolute right-6 top-6 text-neutral-500"
+        >
+          <Close sx={{ fontSize: 16 }} />
         </button>
-        <h2 className="text-sm font-semibold text-slate-800">Add unavailable days</h2>
-        <p className="mt-1 text-[10px] text-neutral-500">
+
+        <h2 className="text-[15px] font-semibold text-[#18171D]">Add unavailable days</h2>
+        <p className="mt-1 text-[11px] text-neutral-500">
           Pick the days you're not available. No one can book you on these days.
         </p>
 
         {/* Calendar */}
-        <div className="mt-3 rounded-xl border border-neutral-200 p-3">
+        <div className="mt-3.5 rounded-xl border border-[#E6E4EA] p-4">
           <div className="flex items-center justify-between">
             <button
               disabled={atCurrentMonth}
@@ -233,9 +318,9 @@ function UnavailableModal({ existing, onClose, onAdd }) {
               className="grid size-5 place-items-center text-neutral-400 disabled:opacity-30"
               aria-label="Previous month"
             >
-              <ChevronLeft sx={{ fontSize: 14 }} />
+              <ChevronLeft sx={{ fontSize: 16 }} />
             </button>
-            <span className="text-[10px] font-semibold text-slate-800">
+            <span className="text-xs font-semibold text-[#18171D]">
               {month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
             </span>
             <button
@@ -243,88 +328,101 @@ function UnavailableModal({ existing, onClose, onAdd }) {
               className="grid size-5 place-items-center text-neutral-400"
               aria-label="Next month"
             >
-              <ChevronRight sx={{ fontSize: 14 }} />
+              <ChevronRight sx={{ fontSize: 16 }} />
             </button>
           </div>
 
-          <div className="mt-3 grid grid-cols-7 gap-y-1.5 text-center">
+          <div className="mt-3 grid grid-cols-7 gap-y-1">
             {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
-              <span key={d} className="text-[8px] text-neutral-400">{d}</span>
+              <span key={d} className="pb-1 text-center text-[10px] text-neutral-400">
+                {d}
+              </span>
             ))}
-            {cells.map((d, i) => {
-              if (!d) return <span key={i} />;
-              const off = d < TODAY || blocked(d);
-              const isEnd = from && (sameDay(d, from) || sameDay(d, to));
-              const between = from && d > from && d < to;
-              return (
+            {cells.map((d, i) =>
+              d ? (
                 <button
                   key={i}
-                  disabled={off}
+                  disabled={d < TODAY || blocked(d)}
                   onClick={() => pick(d)}
-                  className={`mx-auto grid size-7 place-items-center rounded-lg text-[10px] ${
-                    isEnd
-                      ? "bg-[#18171D] font-semibold text-white"
-                      : between
-                        ? "bg-neutral-200/70 text-neutral-900"
-                        : off
-                          ? "text-neutral-300"
-                          : "text-neutral-700 hover:bg-neutral-100"
-                  }`}
+                  className={`flex h-7 w-full items-center justify-center text-xs ${dayClass(d)}`}
                 >
                   {d.getDate()}
                 </button>
-              );
-            })}
+              ) : (
+                <span key={i} />
+              ),
+            )}
           </div>
-          {existing[0] && (
-            <p className="mt-2 text-[8px] text-neutral-400">
-              {rangeLabel(existing[0])} is already unavailable ({existing[0].reason})
-            </p>
+
+          {existing.length > 0 && (
+            <div className="mt-3 space-y-0.5">
+              {existing.map((u) => (
+                <p key={u.id} className="text-[9px] text-neutral-400">
+                  {rangeLabel(u)} is already unavailable ({u.reason})
+                </p>
+              ))}
+            </div>
           )}
         </div>
 
+        {/* Selected range */}
         {from && (
-          <p className="mt-3 flex items-center gap-2 rounded-lg bg-neutral-100 px-3 py-2 text-[10px] font-medium text-neutral-700">
-            <CalendarMonthOutlined sx={{ fontSize: 12 }} />
-            {days === 1 ? dow(from) : `${dow(from)} – ${dow(to)}`} · {days} {days === 1 ? "day" : "days"} unavailable
+          <p className="mt-3.5 flex h-7 items-center gap-2 rounded-lg bg-[#F0EFF2] px-3 text-[11px] font-semibold text-[#18171D]">
+            <CalendarMonthOutlined sx={{ fontSize: 13 }} />
+            {days === 1 ? dow(from) : `${dow(from)} – ${dow(to)}`} · {days}{" "}
+            {days === 1 ? "day" : "days"} unavailable
           </p>
         )}
 
-        <p className="mt-3 text-[10px] font-semibold text-neutral-700">
-          Note for yourself <span className="font-normal text-neutral-400">(optional)</span>
+        {/* Note */}
+        <p className="mt-3.5 text-[11px] font-semibold text-[#18171D]">
+          Note for yourself (optional)
         </p>
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="e.g. Goa shoot"
-          className="mt-1.5 h-8 w-full rounded-lg border border-[#E2E0E6] px-3 text-[11px] outline-none placeholder:text-neutral-400 focus:border-neutral-900"
+          className="mt-1.5 h-9 w-full rounded-lg border border-[#E2E0E6] px-3 text-xs text-[#18171D] outline-none placeholder:text-neutral-400 focus:border-neutral-900"
         />
 
+        {/* Clash warning */}
         {clashes.length > 0 && (
-          <div className="mt-3 rounded-lg border border-orange-200 bg-orange-50 p-3 text-[10px] leading-relaxed text-orange-700">
-            <p className="flex items-center gap-1 font-semibold">
-              <WarningAmber sx={{ fontSize: 12 }} />
+          <div className="mt-3.5 rounded-lg border border-[#F5CBA0] bg-[#FFF3E4] p-3.5">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B45309]">
+              <WarningAmber sx={{ fontSize: 13 }} />
               {clashes.length} booked {clashes.length === 1 ? "call falls" : "calls fall"} on these days
             </p>
-            {clashes.map((b) => (
-              <p key={b.name} className="mt-1.5 text-neutral-700">
-                <span className="font-semibold">{b.name}</span> {dow(b.date)} · {b.time} · {b.type}
-              </p>
-            ))}
-            <p className="mt-2">
-              These calls stay booked. If you can't make one, cancel it from Upcoming — they'll get your booking link to pick another time.
+            <div className="mt-2.5 space-y-2">
+              {clashes.map((b) => (
+                <p key={b.name} className="text-[11px]">
+                  <span className="font-semibold text-[#18171D]">{b.name}</span>
+                  <span className="ml-1.5 text-[10px] text-neutral-500">
+                    {dow(b.date)} · {b.time} · {b.type}
+                  </span>
+                </p>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[10.5px] leading-relaxed text-[#B45309]">
+              These calls stay booked. If you can't make one, cancel it from Upcoming — they'll get
+              your booking link to pick another time.
             </p>
           </div>
         )}
 
-        <div className="mt-4 flex justify-end gap-2">
-          <button onClick={onClose} className="h-8 rounded-lg border border-[#E2E0E6] bg-white px-4 text-[10px] font-semibold text-neutral-800">
+        {/* Footer */}
+        <div className="mt-3.5 flex justify-end gap-1.5">
+          <button
+            onClick={onClose}
+            className="h-7.5 rounded-lg border border-[#E2E0E6] bg-white px-4 text-[11px] font-medium text-[#18171D]"
+          >
             Cancel
           </button>
           <button
             disabled={!from}
-            onClick={() => onAdd({ id: Date.now(), from, to, reason: reason.trim() || "Unavailable" })}
-            className="h-8 rounded-lg bg-[#18171D] px-4 text-[10px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+            onClick={() =>
+              onAdd({ id: Date.now(), from, to, reason: reason.trim() || "Unavailable" })
+            }
+            className="h-7.5 rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             Add unavailable days
           </button>
@@ -483,8 +581,8 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-geist text-lg font-semibold leading-none text-[#18171D]">Availability</h1>
-          <p className="mt-1.5 text-[11px] text-neutral-500">Set when people can book you, and what your calls cost.</p>
+          <h1 className="font-geist text-lg font-semibold leading-none text-[#18171D]">Availability & pricing</h1>
+          <p className="mt-1.5 text-[11px] text-neutral-500">Set when you're free, and what your calls cost.</p>
         </div>
         <div className="flex items-center gap-2">
           <label className="relative flex h-8 items-center gap-1.5 rounded-lg border border-[#E2E0E6] bg-white pl-2.5 pr-7 text-[10px] text-neutral-700">
@@ -504,12 +602,11 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
           <button
             disabled={!dirty || saving}
             onClick={() => save()}
-            className="inline-flex h-8 items-center gap-2 rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+            className={`inline-flex h-8 items-center rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white ${
+              saving ? "disabled:cursor-default" : "disabled:bg-neutral-200 disabled:text-neutral-400"
+            }`}
           >
-            {saving && (
-              <i className="size-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-            )}
-            {saving ? "Saving…" : "Save availability"}
+            {saving ? "Saving..." : "Save availability"}
           </button>
         </div>
       </div>
@@ -601,7 +698,7 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
                                 onClick={() => startEdit(d, i)}
                                 className="h-7 rounded-lg border border-[#E2E0E6] bg-white px-3 text-[10px] font-medium text-neutral-800 hover:border-neutral-400"
                               >
-                                {sl.s} – {sl.e}
+                                {slotLabel(sl)}
                               </button>
                             ),
                           )}
@@ -759,33 +856,36 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
         </div>
       )}
 
-      {/* Unsaved changes: leaving the page, or switching tabs */}
+      {/* Unsaved changes: C41 (leaving the page) and C42 (switching tabs) */}
       {pending && (
-        <Modal open onClose={() => setPending(null)} width={380}>
-          <div className="text-left">
-            <h2 className="text-base font-semibold text-slate-800">Save changes to {tabName.toLowerCase()}?</h2>
-            <p className="mt-1.5 text-xs text-neutral-500">
+        <Modal open onClose={() => setPending(null)} width={340}>
+          {/* -m-4 trims the Modal's 36px padding to 20px, as in the frames */}
+          <div className="-m-4 text-left">
+            <h2 className="text-[13px] font-semibold text-[#18171D]">
+              Save changes to {tabName.toLowerCase()}?
+            </h2>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-neutral-500">
               {pending.kind === "leave"
                 ? `You changed your ${what}. If you leave now, these changes won't be saved.`
                 : `You changed your ${what}. Save them before you switch to ${pending.to}, or they'll be lost.`}
             </p>
-            <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 onClick={() => { const go = pending.go; setPending(null); restore(); go(); }}
-                className="h-9 rounded-lg border border-[#E2E0E6] bg-white text-sm font-semibold text-neutral-800"
+                className="h-8 rounded-lg border border-[#E2E0E6] bg-white text-[10px] font-semibold text-[#18171D]"
               >
                 Discard
               </button>
               <button
                 onClick={() => { const go = pending.go; setPending(null); save(go); }}
-                className="h-9 rounded-lg bg-[#18171D] text-sm font-semibold text-white"
+                className="h-8 rounded-lg bg-[#18171D] text-[10px] font-semibold text-white"
               >
                 {pending.kind === "leave" ? "Save and leave" : "Save availability"}
               </button>
             </div>
             <button
               onClick={() => setPending(null)}
-              className="mt-3 block w-full text-center text-xs font-medium text-neutral-500"
+              className="mt-3 block w-full text-center text-[10px] font-medium text-neutral-600"
             >
               {pending.kind === "leave" ? "Keep editing" : `Stay on ${tabName}`}
             </button>

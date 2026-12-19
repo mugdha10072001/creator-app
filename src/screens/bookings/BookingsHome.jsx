@@ -37,7 +37,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
   const [declining, setDeclining] = useState(null); // Decline -> explanation modal
   const [menu, setMenu] = useState(null);
   const [cancelAll, setCancelAll] = useState(false);
-  const [declined, setDeclined] = useState(false);
+  const [declined, setDeclined] = useState(false); // true = "After Decline" frame (C32)
   const [toast, setToast] = useState(null); // { msg, undo }
   const timer = useRef(null);
 
@@ -110,26 +110,30 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
         </button>
       </div>
 
-      {/* Stats */}
-      <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {STATS.map(([label, value], i) => (
-          <div key={label} className="rounded-xl border border-[#E2E0E6] bg-white p-2.5">
-            <div className="rounded-lg bg-[#F4F4F6] px-3 py-2">
-              <p className="flex items-center gap-1.5 text-[10px] text-neutral-500">
-                <Icon name={STAT_ICONS[i]} size={12} className="text-violet-500" /> {label}
-              </p>
-              <p className="mt-0.5 pl-[18px] text-xs font-semibold text-[#18171D]">{value}</p>
-            </div>
-            <p className="mt-3 flex items-center gap-1.5 px-1 pb-0.5 text-[10px] text-neutral-400">
-              <Icon name="trend" size={12} className="text-emerald-600" />
-              <span className="font-semibold text-emerald-600">+12</span> from last week
-            </p>
+      {/* Stats + divider: only in the "After Decline" frame (C32), not in C49 */}
+      {declined && (
+        <>
+          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {STATS.map(([label, value], i) => (
+              <div key={label} className="rounded-xl border border-[#E2E0E6] bg-white p-2.5">
+                <div className="rounded-lg bg-[#F4F4F6] px-3 py-2">
+                  <p className="flex items-center gap-1.5 text-[10px] text-neutral-500">
+                    <Icon name={STAT_ICONS[i]} size={12} className="text-violet-500" /> {label}
+                  </p>
+                  <p className="mt-0.5 pl-[18px] text-xs font-semibold text-[#18171D]">{value}</p>
+                </div>
+                <p className="mt-3 flex items-center gap-1.5 px-1 pb-0.5 text-[10px] text-neutral-400">
+                  <Icon name="trend" size={12} className="text-emerald-600" />
+                  <span className="font-semibold text-emerald-600">+12</span> from last week
+                </p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="mt-5 border-t border-[#E9E9EE]" />
+          <div className="mt-5 border-t border-[#E9E9EE]" />
+        </>
+      )}
 
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2.2fr_1fr]">
+      <div className={`${declined ? "mt-4" : "mt-6"} grid items-start gap-4 lg:grid-cols-[2.2fr_1fr]`}>
         {/* Left column */}
         <div>
           <div className="mb-3 flex justify-end">
