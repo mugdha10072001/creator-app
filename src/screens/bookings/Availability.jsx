@@ -9,6 +9,7 @@ import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import NorthEast from "@mui/icons-material/NorthEast";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
+import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
 import WarningAmber from "@mui/icons-material/WarningAmber";
 import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
 import PaymentsOutlined from "@mui/icons-material/PaymentsOutlined";
@@ -55,16 +56,47 @@ const Card = ({ children, className = "" }) => (
   <section className={`rounded-xl border border-neutral-200 bg-white p-5 ${className}`}>{children}</section>
 );
 
+const CardTitle = ({ children }) => (
+  <h2 className="text-xs font-semibold text-slate-800">{children}</h2>
+);
+
+const CardText = ({ children, className = "" }) => (
+  <p className={`mt-1 text-[10px] leading-relaxed text-neutral-500 ${className}`}>{children}</p>
+);
+
+/* Select with a visible chevron, as in the design */
 const Pill = ({ value, onChange, options, className = "" }) => (
-  <select
-    value={value}
-    onChange={(e) => onChange(e.target.value)}
-    className={`h-8 rounded-lg border border-[#E2E0E6] bg-white px-2 text-xs text-neutral-700 outline-none focus:border-neutral-900 ${className}`}
+  <span className={`relative inline-flex ${className}`}>
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-7 appearance-none rounded-lg border border-[#E2E0E6] bg-white pl-2.5 pr-6 text-[10px] text-neutral-700 outline-none focus:border-neutral-900"
+    >
+      {options.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
+    <KeyboardArrowDown
+      sx={{ fontSize: 14 }}
+      className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-500"
+    />
+  </span>
+);
+
+/* Dark filled checkbox */
+const Checkbox = ({ checked, onChange, label }) => (
+  <button
+    type="button"
+    role="checkbox"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={onChange}
+    className={`grid size-4 shrink-0 place-items-center rounded border ${
+      checked ? "border-[#18171D] bg-[#18171D] text-white" : "border-neutral-300 bg-white"
+    }`}
   >
-    {options.map((o) => (
-      <option key={o}>{o}</option>
-    ))}
-  </select>
+    {checked && <Check sx={{ fontSize: 12 }} />}
+  </button>
 );
 
 /* ---------- Inline slot editor (Add hours) ---------- */
@@ -185,36 +217,39 @@ function UnavailableModal({ existing, onClose, onAdd }) {
     <Modal open onClose={onClose} width={440}>
       <div className="text-left">
         <button aria-label="Close" onClick={onClose} className="absolute right-4 top-4 text-neutral-400">
-          <Close sx={{ fontSize: 16 }} />
+          <Close sx={{ fontSize: 14 }} />
         </button>
-        <h2 className="text-base font-semibold text-slate-800">Add unavailable days</h2>
-        <p className="mt-1 text-xs text-neutral-500">Pick the days you're not available. No one can book you on these days.</p>
+        <h2 className="text-sm font-semibold text-slate-800">Add unavailable days</h2>
+        <p className="mt-1 text-[10px] text-neutral-500">
+          Pick the days you're not available. No one can book you on these days.
+        </p>
 
-        <div className="mt-4 rounded-xl border border-neutral-200 p-3">
+        {/* Calendar */}
+        <div className="mt-3 rounded-xl border border-neutral-200 p-3">
           <div className="flex items-center justify-between">
             <button
               disabled={atCurrentMonth}
               onClick={() => setMonth(new Date(y, m - 1, 1))}
-              className="grid size-6 place-items-center text-neutral-500 disabled:opacity-30"
+              className="grid size-5 place-items-center text-neutral-400 disabled:opacity-30"
               aria-label="Previous month"
             >
-              <ChevronLeft sx={{ fontSize: 16 }} />
+              <ChevronLeft sx={{ fontSize: 14 }} />
             </button>
-            <span className="text-xs font-semibold text-slate-800">
+            <span className="text-[10px] font-semibold text-slate-800">
               {month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
             </span>
             <button
               onClick={() => setMonth(new Date(y, m + 1, 1))}
-              className="grid size-6 place-items-center text-neutral-500"
+              className="grid size-5 place-items-center text-neutral-400"
               aria-label="Next month"
             >
-              <ChevronRight sx={{ fontSize: 16 }} />
+              <ChevronRight sx={{ fontSize: 14 }} />
             </button>
           </div>
 
-          <div className="mt-2 grid grid-cols-7 gap-y-1 text-center">
+          <div className="mt-3 grid grid-cols-7 gap-y-1.5 text-center">
             {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
-              <span key={d} className="text-xs text-neutral-400">{d}</span>
+              <span key={d} className="text-[8px] text-neutral-400">{d}</span>
             ))}
             {cells.map((d, i) => {
               if (!d) return <span key={i} />;
@@ -226,14 +261,14 @@ function UnavailableModal({ existing, onClose, onAdd }) {
                   key={i}
                   disabled={off}
                   onClick={() => pick(d)}
-                  className={`mx-auto grid h-8 w-full place-items-center text-xs ${
+                  className={`mx-auto grid size-7 place-items-center rounded-lg text-[10px] ${
                     isEnd
-                      ? "rounded-lg bg-neutral-900 font-semibold text-white"
+                      ? "bg-[#18171D] font-semibold text-white"
                       : between
-                        ? "bg-neutral-100 text-neutral-900"
+                        ? "bg-neutral-200/70 text-neutral-900"
                         : off
                           ? "text-neutral-300"
-                          : "rounded-lg text-neutral-700 hover:bg-neutral-100"
+                          : "text-neutral-700 hover:bg-neutral-100"
                   }`}
                 >
                   {d.getDate()}
@@ -242,33 +277,33 @@ function UnavailableModal({ existing, onClose, onAdd }) {
             })}
           </div>
           {existing[0] && (
-            <p className="mt-2 text-xs text-neutral-400">
+            <p className="mt-2 text-[8px] text-neutral-400">
               {rangeLabel(existing[0])} is already unavailable ({existing[0].reason})
             </p>
           )}
         </div>
 
         {from && (
-          <p className="mt-3 flex items-center gap-2 rounded-lg bg-neutral-100 px-3 py-2 text-xs font-medium text-neutral-700">
-            <CalendarMonthOutlined sx={{ fontSize: 14 }} />
+          <p className="mt-3 flex items-center gap-2 rounded-lg bg-neutral-100 px-3 py-2 text-[10px] font-medium text-neutral-700">
+            <CalendarMonthOutlined sx={{ fontSize: 12 }} />
             {days === 1 ? dow(from) : `${dow(from)} – ${dow(to)}`} · {days} {days === 1 ? "day" : "days"} unavailable
           </p>
         )}
 
-        <p className="mt-4 text-xs font-semibold text-neutral-700">
+        <p className="mt-3 text-[10px] font-semibold text-neutral-700">
           Note for yourself <span className="font-normal text-neutral-400">(optional)</span>
         </p>
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="e.g. Goa shoot"
-          className="mt-1.5 h-9.5 w-full rounded-lg border border-[#E2E0E6] px-3 text-sm outline-none placeholder:text-neutral-400 focus:border-neutral-900"
+          className="mt-1.5 h-8 w-full rounded-lg border border-[#E2E0E6] px-3 text-[11px] outline-none placeholder:text-neutral-400 focus:border-neutral-900"
         />
 
         {clashes.length > 0 && (
-          <div className="mt-3 rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-700">
+          <div className="mt-3 rounded-lg border border-orange-200 bg-orange-50 p-3 text-[10px] leading-relaxed text-orange-700">
             <p className="flex items-center gap-1 font-semibold">
-              <WarningAmber sx={{ fontSize: 14 }} />
+              <WarningAmber sx={{ fontSize: 12 }} />
               {clashes.length} booked {clashes.length === 1 ? "call falls" : "calls fall"} on these days
             </p>
             {clashes.map((b) => (
@@ -282,14 +317,14 @@ function UnavailableModal({ existing, onClose, onAdd }) {
           </div>
         )}
 
-        <div className="mt-5 flex justify-end gap-3">
-          <button onClick={onClose} className="h-9 rounded-lg border border-[#E2E0E6] bg-white px-4 text-sm font-semibold text-neutral-800">
+        <div className="mt-4 flex justify-end gap-2">
+          <button onClick={onClose} className="h-8 rounded-lg border border-[#E2E0E6] bg-white px-4 text-[10px] font-semibold text-neutral-800">
             Cancel
           </button>
           <button
             disabled={!from}
             onClick={() => onAdd({ id: Date.now(), from, to, reason: reason.trim() || "Unavailable" })}
-            className="h-9 rounded-lg bg-[#18171D] px-4 text-sm font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+            className="h-8 rounded-lg bg-[#18171D] px-4 text-[10px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             Add unavailable days
           </button>
@@ -441,30 +476,38 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
   );
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <button onClick={onBack} className="inline-flex items-center gap-1 text-xs text-neutral-500">
-        <ArrowBack sx={{ fontSize: 12 }} /> Bookings
+    <div className="w-full pb-20">
+      <button onClick={onBack} className="inline-flex items-center gap-1 text-[10px] text-neutral-500">
+        <ArrowBack sx={{ fontSize: 11 }} /> Bookings
       </button>
 
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-geist text-[28px] font-semibold leading-none text-[#18171D]">Availability </h1>
-          <p className="mt-2 text-xs text-neutral-500">Set when people can book you, and what your calls cost.</p>
+          <h1 className="font-geist text-lg font-semibold leading-none text-[#18171D]">Availability</h1>
+          <p className="mt-1.5 text-[11px] text-neutral-500">Set when people can book you, and what your calls cost.</p>
         </div>
         <div className="flex items-center gap-2">
-          <label className="flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E0E6] bg-white px-2.5 text-xs text-neutral-700">
-            <Language sx={{ fontSize: 14 }} />
-            <select value={tz} onChange={(e) => setTz(e.target.value)} className="bg-transparent outline-none">
+          <label className="relative flex h-8 items-center gap-1.5 rounded-lg border border-[#E2E0E6] bg-white pl-2.5 pr-7 text-[10px] text-neutral-700">
+            <Language sx={{ fontSize: 13 }} />
+            <select
+              value={tz}
+              onChange={(e) => setTz(e.target.value)}
+              className="appearance-none bg-transparent outline-none"
+            >
               {TIMEZONES.map((t) => <option key={t}>{t}</option>)}
             </select>
+            <KeyboardArrowDown
+              sx={{ fontSize: 14 }}
+              className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-neutral-500"
+            />
           </label>
           <button
             disabled={!dirty || saving}
             onClick={() => save()}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#18171D] px-4 text-sm font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+            className="inline-flex h-8 items-center gap-2 rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             {saving && (
-              <i className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              <i className="size-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
             )}
             {saving ? "Saving…" : "Save availability"}
           </button>
@@ -480,33 +523,33 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
           <button
             key={k}
             onClick={() => switchTab(k)}
-            className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold ${
+            className={`inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold ${
               tab === k ? "bg-[#18171D] text-white" : "text-neutral-600"
             }`}
           >
-            <Icon sx={{ fontSize: 14 }} /> {l}
+            <Icon sx={{ fontSize: 13 }} /> {l}
           </button>
         ))}
       </div>
 
       {tab === "pricing" && (
         <Card className="mt-5 max-w-2xl">
-          <h2 className="text-sm font-semibold text-slate-800">Call pricing</h2>
-          <p className="mt-1 text-xs text-neutral-500">
+          <CardTitle>Call pricing</CardTitle>
+          <CardText>
             Set what each call costs. Fans and brands see these prices when they book.
-          </p>
+          </CardText>
           <div className="mt-4 grid grid-cols-[90px_repeat(3,1fr)] items-center gap-3">
             <span />
             {DURATIONS.map((m) => (
-              <span key={m} className="text-xs text-neutral-400">{m} min</span>
+              <span key={m} className="text-[10px] text-neutral-400">{m} min</span>
             ))}
             {["Video", "Voice"].map((t) => (
               <Fragment key={t}>
-                <span className="text-xs font-semibold text-neutral-800">{t} call</span>
+                <span className="text-[11px] font-semibold text-neutral-800">{t} call</span>
                 {DURATIONS.map((m) => (
                   <label
                     key={m}
-                    className="flex h-9 items-center gap-1 rounded-lg border border-[#E2E0E6] bg-white px-3 text-sm focus-within:border-neutral-900"
+                    className="flex h-8 items-center gap-1 rounded-lg border border-[#E2E0E6] bg-white px-3 text-xs focus-within:border-neutral-900"
                   >
                     <span className="text-neutral-400">₹</span>
                     <input
@@ -524,32 +567,29 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
       )}
 
       {tab === "availability" && (
-        <div className="mt-5 grid items-start gap-4 lg:grid-cols-[1fr_320px]">
+        <div className="mt-5 grid items-start gap-4 lg:grid-cols-[2fr_1fr]">
           {/* Weekly hours */}
           <Card>
-            <h2 className="text-sm font-semibold text-slate-800">Weekly hours</h2>
-            <p className="mt-1 text-xs text-neutral-500">
-              Set when you're free. Fans and brands book from these hours, and you approve every request.
+            <CardTitle>Weekly hours</CardTitle>
+            <CardText>
+              Set when you're free. Fans and brands book from these hours — you approve every request.
               Brand calls follow your AI agent's hours while it's on.
-            </p>
+            </CardText>
 
-            <div className="mt-4">
+            <div className="mt-3">
               {DAYS.map((d) => {
                 const h = hours[d];
                 const adding = edit && edit.day === d && edit.idx === h.slots.length;
                 return (
                   <div key={d} className="flex items-start gap-3 border-t border-neutral-100 py-3 first:border-t-0">
-                    <input
-                      type="checkbox"
-                      checked={h.on}
-                      onChange={() => toggleDay(d)}
-                      className="mt-1.5 size-4 accent-neutral-900"
-                    />
-                    <span className={`mt-1.5 w-24 text-xs font-semibold ${h.on ? "text-neutral-900" : "text-neutral-400"}`}>{d}</span>
+                    <span className="mt-1.5">
+                      <Checkbox checked={h.on} onChange={() => toggleDay(d)} label={`${d} available`} />
+                    </span>
+                    <span className={`mt-1.5 w-20 text-[11px] font-semibold ${h.on ? "text-neutral-900" : "text-neutral-400"}`}>{d}</span>
 
                     <div className="flex flex-1 flex-wrap items-center gap-2">
                       {!h.on ? (
-                        <span className="mt-1.5 text-xs text-neutral-400">Unavailable</span>
+                        <span className="mt-1.5 text-[10px] text-neutral-400">Unavailable</span>
                       ) : (
                         <>
                           {h.slots.map((sl, i) =>
@@ -559,7 +599,7 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
                               <button
                                 key={i}
                                 onClick={() => startEdit(d, i)}
-                                className="h-8 rounded-lg border border-[#E2E0E6] bg-white px-3 text-xs text-neutral-700 hover:border-neutral-400"
+                                className="h-7 rounded-lg border border-[#E2E0E6] bg-white px-3 text-[10px] font-medium text-neutral-800 hover:border-neutral-400"
                               >
                                 {sl.s} – {sl.e}
                               </button>
@@ -571,9 +611,9 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
                             <button
                               aria-label={`Add hours on ${d}`}
                               onClick={() => startEdit(d, h.slots.length)}
-                              className="grid size-8 place-items-center rounded-lg border border-[#E2E0E6] text-neutral-600 hover:border-neutral-400"
+                              className="grid size-7 place-items-center rounded-lg border border-[#E2E0E6] text-neutral-600 hover:border-neutral-400"
                             >
-                              <Add sx={{ fontSize: 14 }} />
+                              <Add sx={{ fontSize: 13 }} />
                             </button>
                           )}
                         </>
@@ -584,7 +624,7 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
                       <button
                         disabled={!h.on}
                         onClick={() => setCopyFrom(d)}
-                        className="text-xs text-neutral-500 disabled:text-neutral-300"
+                        className="text-[10px] text-neutral-400 disabled:text-neutral-300"
                       >
                         Copy
                       </button>
@@ -597,10 +637,10 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
               })}
             </div>
 
-            <div className="mt-3 flex gap-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
-              <ShieldOutlined sx={{ fontSize: 14 }} className="mt-0.5 shrink-0" />
+            <div className="mt-3 flex gap-2 rounded-lg bg-neutral-50 p-3 text-[10px] leading-relaxed text-neutral-500">
+              <ShieldOutlined sx={{ fontSize: 13 }} className="mt-0.5 shrink-0" />
               <p>
-                Changes to your hours only apply to new bookings. Calls already booked won't change. Every
+                Changes to your hours only apply to new bookings — calls already booked won't change. Every
                 request needs your approval, and unanswered requests expire after 48h or 2h before the call.
               </p>
             </div>
@@ -609,95 +649,95 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
           {/* Right column */}
           <div className="flex flex-col gap-4">
             <Card>
-              <h2 className="text-sm font-semibold text-slate-800">Unavailable days</h2>
-              <p className="mt-1 text-xs text-neutral-500">
+              <CardTitle>Unavailable days</CardTitle>
+              <CardText>
                 No one can book you on these days. If your AI agent is on, it still takes brand calls.
-              </p>
+              </CardText>
               {unavailable.map((u) => {
                 const [mon, days] = chipLabel(u.from, u.to);
                 return (
                   <div key={u.id} className="mt-3 flex items-center gap-3 rounded-lg bg-stone-100 p-2.5">
                     <div className="text-center leading-tight">
-                      <p className="text-xs text-neutral-500">{mon}</p>
-                      <p className="text-xs font-semibold text-neutral-900">{days}</p>
+                      <p className="text-[8px] text-neutral-500">{mon}</p>
+                      <p className="text-[10px] font-semibold text-neutral-900">{days}</p>
                     </div>
                     <div className="flex-1">
-                      <p className="text-xs font-semibold text-neutral-800">{u.reason}</p>
-                      <p className="text-xs text-neutral-500">Unavailable all day</p>
+                      <p className="text-[10px] font-semibold text-neutral-800">{u.reason}</p>
+                      <p className="text-[9px] text-neutral-500">Unavailable all day</p>
                     </div>
                     <button
                       aria-label="Remove"
                       onClick={() => setUnavailable((l) => l.filter((x) => x.id !== u.id))}
                       className="text-neutral-400"
                     >
-                      <Close sx={{ fontSize: 14 }} />
+                      <Close sx={{ fontSize: 12 }} />
                     </button>
                   </div>
                 );
               })}
               <button
                 onClick={() => setAddOpen(true)}
-                className="mt-3 h-9 w-full rounded-lg border border-[#E2E0E6] bg-white text-xs font-semibold text-neutral-800"
+                className="mt-3 h-8 w-full rounded-lg border border-[#E2E0E6] bg-white text-[10px] font-semibold text-neutral-800"
               >
                 Add unavailable days
               </button>
             </Card>
 
             <Card>
-              <h2 className="text-sm font-semibold text-slate-800">Booking rules</h2>
-              <p className="mt-1 text-xs text-neutral-500">Recommended settings. Most creators keep these.</p>
+              <CardTitle>Booking rules</CardTitle>
+              <CardText>Recommended settings — most creators keep these.</CardText>
               {[
                 ["Break between calls", "gap", ["0 min", "5 min", "10 min", "15 min", "30 min"]],
                 ["Notice before a booking", "notice", ["1 hour", "6 hours", "12 hours", "24 hours", "48 hours"]],
                 ["Book up to", "ahead", ["7 days ahead", "14 days ahead", "30 days ahead", "60 days ahead"]],
               ].map(([label, key, opts]) => (
                 <div key={key} className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-xs text-neutral-700">{label}</span>
+                  <span className="text-[10px] text-neutral-700">{label}</span>
                   <Pill value={rules[key]} options={opts} onChange={(v) => setRules({ ...rules, [key]: v })} />
                 </div>
               ))}
               <button
                 onClick={() => setRules({ gap: "15 min", notice: "24 hours", ahead: "30 days ahead" })}
-                className="mt-4 text-xs font-semibold text-neutral-800"
+                className="mt-4 text-[10px] font-semibold text-neutral-800"
               >
                 Reset to recommended
               </button>
             </Card>
 
             <Card>
-              <h2 className="text-sm font-semibold text-slate-800">Barter collaborations</h2>
-              <p className="mt-1 text-xs text-neutral-500">
+              <CardTitle>Barter collaborations</CardTitle>
+              <CardText>
                 Whether brands can offer you a product-exchange deal instead of a paid one, based on your Instagram follower count.
+              </CardText>
+              <p className="mt-3 flex items-center gap-2 text-[10px] font-semibold text-neutral-800">
+                <i className="size-1.5 shrink-0 rounded-full bg-neutral-900" />
+                Available to you — under 10,000 Instagram followers
               </p>
-              <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-neutral-800">
-                <i className="size-1.5 rounded-full bg-neutral-900" />
-                Available to you · under 10,000 Instagram followers
-              </p>
-              <p className="mt-2 text-xs text-neutral-500">
+              <CardText className="mt-2">
                 AI never takes a barter call, even if your AI agent is on. You'll handle those yourself.
-              </p>
+              </CardText>
             </Card>
           </div>
         </div>
       )}
 
       {/* Floating booking page bar */}
-      <div className="fixed bottom-5 right-6 z-10 flex items-center gap-3 rounded-full border border-neutral-200 bg-white py-1.5 pl-3 pr-1.5 shadow-lg">
-        <Language sx={{ fontSize: 16 }} className="text-neutral-500" />
+      <div className="fixed bottom-5 right-6 z-10 flex items-center gap-2.5 rounded-full border border-neutral-200 bg-white py-1.5 pl-3 pr-1.5 shadow-lg">
+        <Language sx={{ fontSize: 14 }} className="text-neutral-500" />
         <div className="leading-tight">
-          <p className="text-xs text-neutral-400">Your booking page</p>
-          <p className="text-xs font-semibold text-neutral-900">{link}</p>
+          <p className="text-[8px] text-neutral-400">Your booking page</p>
+          <p className="text-[10px] font-semibold text-neutral-900">{link}</p>
         </div>
-        <button onClick={copyLink} className="h-8 rounded-full border border-neutral-200 px-3 text-xs font-semibold text-neutral-800">
+        <button onClick={copyLink} className="h-7 rounded-full border border-neutral-200 px-3 text-[10px] font-semibold text-neutral-800">
           {copied ? "Copied" : "Copy"}
         </button>
         <a
           href={`https://${link}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#18171D] px-3 text-xs font-semibold text-white"
+          className="inline-flex h-7 items-center gap-1 rounded-full bg-[#18171D] px-3 text-[10px] font-semibold text-white"
         >
-          <NorthEast sx={{ fontSize: 12 }} /> Open
+          <NorthEast sx={{ fontSize: 11 }} /> Open
         </a>
       </div>
 

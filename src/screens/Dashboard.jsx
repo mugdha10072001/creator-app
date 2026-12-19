@@ -7,6 +7,11 @@ import BookingsHome from "./bookings/BookingsHome.jsx";
 import Availability from "./bookings/Availability.jsx";
 import { UPCOMING } from "../utils/calls.js";
 
+/* Grey placeholder bar used by the Home skeleton */
+const Bar = ({ w, h = "h-1.5", className = "" }) => (
+  <div className={`${h} rounded bg-neutral-100 ${className}`} style={{ width: w }} />
+);
+
 export default function Dashboard({ user }) {
   const [view, setView] = useState("intro"); // intro | bookings | availability | home
   const [hoursDone, setHoursDone] = useState(false);
@@ -86,25 +91,37 @@ export default function Dashboard({ user }) {
           />
         )}
         {view === "home" && (
-          <div className="mx-auto max-w-4xl">
-            <h1 className="text-xl font-semibold text-[#18171D]">
+          <div className="w-full">
+            <h1 className="font-geist text-lg font-semibold leading-none text-[#18171D]">
               Good afternoon, {name}
             </h1>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1.5 text-[11px] text-neutral-500">
               Here's what's happening on your page today.
             </p>
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
+
+            {/* Stat placeholders */}
+            <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="rounded-xl border border-[#E2E0E6] bg-white p-3"
+                >
+                  <Bar w="40%" />
+                  <Bar w="60%" h="h-2" className="mt-2.5" />
+                  <Bar w="30%" className="mt-3" />
+                </div>
+              ))}
+            </div>
+
+            {/* Content placeholders */}
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
               {[0, 1].map((i) => (
                 <div
                   key={i}
-                  className="space-y-3 rounded-xl border border-[#E2E0E6] p-5"
+                  className="space-y-2.5 rounded-xl border border-[#E2E0E6] bg-white p-4"
                 >
-                  {["60%", "90%", "75%", "85%"].map((w, j) => (
-                    <div
-                      key={j}
-                      className="h-3 rounded bg-neutral-100"
-                      style={{ width: w }}
-                    />
+                  {["38%", "92%", "78%", "86%", "64%", "82%"].map((w, j) => (
+                    <Bar key={j} w={w} />
                   ))}
                 </div>
               ))}
