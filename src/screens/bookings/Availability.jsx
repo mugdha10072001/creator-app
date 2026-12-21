@@ -52,14 +52,8 @@ const rangeLabel = (u) =>
     ? `${fmtShort(u.from)}–${u.to.getDate()}`
     : `${fmtShort(u.from)}–${fmtShort(u.to)}`;
 
-// "3:00 PM – 6:00 PM" -> "3:00 – 6:00 PM" (drop the start's AM/PM when it matches the end's)
-const slotLabel = (sl) =>
-  `${sl.s.slice(-2) === sl.e.slice(-2) ? sl.s.slice(0, -3) : sl.s} – ${sl.e}`;
-// ["Mon", "Wed", "Fri"] -> "Mon, Wed and Fri"
-const joinDays = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
-
 const Card = ({ children, className = "" }) => (
-  <section className={`rounded-xl border border-neutral-200 bg-white p-5 ${className}`}>{children}</section>
+  <section className={`rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 ${className}`}>{children}</section>
 );
 
 const CardTitle = ({ children }) => (
@@ -179,7 +173,7 @@ function CopyPopover({ from, hours, onClose, onApply }) {
   const sameDays = others.filter((d) => sameHours(hours[d], hours[from]));
   const toggle = (d) =>
     setPicked((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d]));
-  const summary = hours[from].slots.map(slotLabel).join(", ");
+  const summary = hours[from].slots.map((s) => `${s.s} – ${s.e}`).join(", ");
   const label =
     picked.length === 0 ? "Copy hours" : picked.length === 1 ? `Copy to ${picked[0]}` : `Copy to ${picked.length} days`;
 
@@ -192,8 +186,7 @@ function CopyPopover({ from, hours, onClose, onApply }) {
 
         {sameDays.length > 0 && (
           <p className="mt-2 rounded-lg bg-neutral-100 px-2.5 py-2 text-[9px] leading-relaxed text-neutral-600">
-            {joinDays(sameDays.map((d) => d.slice(0, 3)))} already {sameDays.length === 1 ? "has" : "have"} these
-            hours — nothing to copy there.
+            {sameDays.map((d) => d.slice(0, 3)).join(", ")} already have these hours — we're skipping them.
           </p>
         )}
 
@@ -226,7 +219,7 @@ function CopyPopover({ from, hours, onClose, onApply }) {
                 </span>
                 <span className="flex-1">{d}</span>
                 {same && <span className="text-[9px]">Same hours</span>}
-                {!same && !hours[d].on && <span className="text-[9px] text-neutral-400">Turns it on</span>}
+                {!same && !hours[d].on && <span className="text-[9px] text-neutral-400">Unavailable</span>}
               </button>
             );
           })}
@@ -279,38 +272,33 @@ function UnavailableModal({ existing, onClose, onAdd }) {
   const clashes = from ? BOOKINGS.filter((b) => b.date >= from && b.date <= to) : [];
   const atCurrentMonth = y === TODAY.getFullYear() && m === TODAY.getMonth();
 
-  // Day cell look: dark ends, light grey band between, grey when not selectable
-  const dayClass = (d) => {
+  // Range look: one continuous bar. Dark ends, light-grey middle.
+  const cellClass = (d) => {
+    const off = d < TODAY || blocked(d);
     const isStart = from && sameDay(d, from);
     const isEnd = from && sameDay(d, to);
-    if (isStart || isEnd)
-      return `bg-[#18171D] font-medium text-white ${
-        isStart && isEnd ? "rounded-lg" : isStart ? "rounded-l-lg" : "rounded-r-lg"
-      }`;
-    if (from && d > from && d < to) return "bg-[#E4E2E8] text-[#18171D]";
-    if (d < TODAY || blocked(d)) return "text-[#C4C2C9]";
+    const between = from && d > from && d < to;
+    if (isStart && isEnd) return "rounded-lg bg-[#18171D] font-semibold text-white";
+    if (isStart) return "rounded-l-lg bg-[#18171D] font-semibold text-white";
+    if (isEnd) return "rounded-r-lg bg-[#18171D] font-semibold text-white";
+    if (between) return "bg-[#E4E2E8] text-[#18171D]";
+    if (off) return "rounded-lg text-neutral-300";
     return "rounded-lg text-[#18171D] hover:bg-neutral-100";
   };
 
   return (
     <Modal open onClose={onClose} width={440}>
-      {/* -m-3 trims the Modal's 36px padding to 24px, as in the design */}
-      <div className="-m-3 text-left">
-        <button
-          aria-label="Close"
-          onClick={onClose}
-          className="absolute right-6 top-6 text-neutral-500"
-        >
-          <Close sx={{ fontSize: 16 }} />
+      <div className="max-h-[80vh] overflow-y-auto text-left">
+        <button aria-label="Close" onClick={onClose} className="absolute right-4 top-4 text-neutral-400">
+          <Close sx={{ fontSize: 14 }} />
         </button>
-
-        <h2 className="text-[15px] font-semibold text-[#18171D]">Add unavailable days</h2>
+        <h2 className="text-base font-semibold text-[#18171D]">Add unavailable days</h2>
         <p className="mt-1 text-[11px] text-neutral-500">
           Pick the days you're not available. No one can book you on these days.
         </p>
 
         {/* Calendar */}
-        <div className="mt-3.5 rounded-xl border border-[#E6E4EA] p-4">
+        <div className="mt-4 rounded-xl border border-[#E2E0E6] px-3.5 py-3">
           <div className="flex items-center justify-between">
             <button
               disabled={atCurrentMonth}
@@ -318,7 +306,7 @@ function UnavailableModal({ existing, onClose, onAdd }) {
               className="grid size-5 place-items-center text-neutral-400 disabled:opacity-30"
               aria-label="Previous month"
             >
-              <ChevronLeft sx={{ fontSize: 16 }} />
+              <ChevronLeft sx={{ fontSize: 14 }} />
             </button>
             <span className="text-xs font-semibold text-[#18171D]">
               {month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
@@ -328,101 +316,77 @@ function UnavailableModal({ existing, onClose, onAdd }) {
               className="grid size-5 place-items-center text-neutral-400"
               aria-label="Next month"
             >
-              <ChevronRight sx={{ fontSize: 16 }} />
+              <ChevronRight sx={{ fontSize: 14 }} />
             </button>
           </div>
 
-          <div className="mt-3 grid grid-cols-7 gap-y-1">
+          <div className="mt-3 grid grid-cols-7 gap-y-1.5 text-center">
             {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
-              <span key={d} className="pb-1 text-center text-[10px] text-neutral-400">
-                {d}
-              </span>
+              <span key={d} className="pb-1 text-[10px] text-neutral-400">{d}</span>
             ))}
-            {cells.map((d, i) =>
-              d ? (
+            {cells.map((d, i) => {
+              if (!d) return <span key={i} />;
+              const off = d < TODAY || blocked(d);
+              return (
                 <button
                   key={i}
-                  disabled={d < TODAY || blocked(d)}
+                  disabled={off}
                   onClick={() => pick(d)}
-                  className={`flex h-7 w-full items-center justify-center text-xs ${dayClass(d)}`}
+                  className={`grid h-7 w-full place-items-center text-xs ${cellClass(d)}`}
                 >
                   {d.getDate()}
                 </button>
-              ) : (
-                <span key={i} />
-              ),
-            )}
+              );
+            })}
           </div>
-
-          {existing.length > 0 && (
-            <div className="mt-3 space-y-0.5">
-              {existing.map((u) => (
-                <p key={u.id} className="text-[9px] text-neutral-400">
-                  {rangeLabel(u)} is already unavailable ({u.reason})
-                </p>
-              ))}
-            </div>
+          {existing[0] && (
+            <p className="mt-3 text-[9px] text-neutral-400">
+              {rangeLabel(existing[0])} is already unavailable ({existing[0].reason})
+            </p>
           )}
         </div>
 
-        {/* Selected range */}
         {from && (
-          <p className="mt-3.5 flex h-7 items-center gap-2 rounded-lg bg-[#F0EFF2] px-3 text-[11px] font-semibold text-[#18171D]">
-            <CalendarMonthOutlined sx={{ fontSize: 13 }} />
-            {days === 1 ? dow(from) : `${dow(from)} – ${dow(to)}`} · {days}{" "}
-            {days === 1 ? "day" : "days"} unavailable
+          <p className="mt-3 flex items-center gap-2 rounded-lg bg-[#F1F0F2] px-3 py-2 text-[11px] font-semibold text-neutral-800">
+            <CalendarMonthOutlined sx={{ fontSize: 13 }} className="text-neutral-600" />
+            {days === 1 ? dow(from) : `${dow(from)} – ${dow(to)}`} · {days} {days === 1 ? "day" : "days"} unavailable
           </p>
         )}
 
-        {/* Note */}
-        <p className="mt-3.5 text-[11px] font-semibold text-[#18171D]">
-          Note for yourself (optional)
-        </p>
+        <p className="mt-3 text-[10px] font-semibold text-neutral-800">Note for yourself (optional)</p>
         <input
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="e.g. Goa shoot"
-          className="mt-1.5 h-9 w-full rounded-lg border border-[#E2E0E6] px-3 text-xs text-[#18171D] outline-none placeholder:text-neutral-400 focus:border-neutral-900"
+          className="mt-1 h-9 w-full rounded-lg border border-[#E2E0E6] px-3 text-xs text-[#18171D] outline-none placeholder:text-neutral-400 focus:border-neutral-900"
         />
 
-        {/* Clash warning */}
         {clashes.length > 0 && (
-          <div className="mt-3.5 rounded-lg border border-[#F5CBA0] bg-[#FFF3E4] p-3.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B45309]">
+          <div className="mt-3 rounded-lg border border-[#F7DDBB] bg-[#FFF1E0] p-3">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#B7650B]">
               <WarningAmber sx={{ fontSize: 13 }} />
               {clashes.length} booked {clashes.length === 1 ? "call falls" : "calls fall"} on these days
             </p>
-            <div className="mt-2.5 space-y-2">
-              {clashes.map((b) => (
-                <p key={b.name} className="text-[11px]">
-                  <span className="font-semibold text-[#18171D]">{b.name}</span>
-                  <span className="ml-1.5 text-[10px] text-neutral-500">
-                    {dow(b.date)} · {b.time} · {b.type}
-                  </span>
-                </p>
-              ))}
-            </div>
-            <p className="mt-2.5 text-[10.5px] leading-relaxed text-[#B45309]">
-              These calls stay booked. If you can't make one, cancel it from Upcoming — they'll get
-              your booking link to pick another time.
+            {clashes.map((b) => (
+              <p key={b.name} className="mt-2 text-[10px] text-neutral-500">
+                <span className="mr-1 text-[11px] font-semibold text-[#18171D]">{b.name}</span>
+                {dow(b.date)} · {b.time} · {b.type}
+              </p>
+            ))}
+            <p className="mt-2 text-[10px] leading-relaxed text-[#D9822B]">
+              These calls stay booked. If you can't make one, cancel it from Upcoming — they'll get your booking link to pick another time.
             </p>
           </div>
         )}
 
-        {/* Footer */}
-        <div className="mt-3.5 flex justify-end gap-1.5">
-          <button
-            onClick={onClose}
-            className="h-7.5 rounded-lg border border-[#E2E0E6] bg-white px-4 text-[11px] font-medium text-[#18171D]"
-          >
+        <div className="mt-3 flex justify-end gap-2">
+          <button onClick={onClose} className="h-9 rounded-lg border border-[#E2E0E6] bg-white px-5 text-[11px] font-semibold text-[#18171D]">
             Cancel
           </button>
           <button
             disabled={!from}
-            onClick={() =>
-              onAdd({ id: Date.now(), from, to, reason: reason.trim() || "Unavailable" })
-            }
-            className="h-7.5 rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
+            onClick={() => onAdd({ id: Date.now(), from, to, reason: reason.trim() || "Unavailable" })}
+            className="h-9 rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
           >
             Add unavailable days
           </button>
@@ -581,11 +545,11 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-geist text-lg font-semibold leading-none text-[#18171D]">Availability & pricing</h1>
-          <p className="mt-1.5 text-[11px] text-neutral-500">Set when you're free, and what your calls cost.</p>
+          <h1 className="font-geist text-lg font-semibold leading-none text-[#18171D]">Availability</h1>
+          <p className="mt-1.5 text-[11px] text-neutral-500">Set when people can book you, and what your calls cost.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="relative flex h-8 items-center gap-1.5 rounded-lg border border-[#E2E0E6] bg-white pl-2.5 pr-7 text-[10px] text-neutral-700">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <label className="relative flex h-8 min-w-0 flex-1 items-center gap-1.5 sm:flex-none rounded-lg border border-[#E2E0E6] bg-white pl-2.5 pr-7 text-[10px] text-neutral-700">
             <Language sx={{ fontSize: 13 }} />
             <select
               value={tz}
@@ -602,11 +566,12 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
           <button
             disabled={!dirty || saving}
             onClick={() => save()}
-            className={`inline-flex h-8 items-center rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white ${
-              saving ? "disabled:cursor-default" : "disabled:bg-neutral-200 disabled:text-neutral-400"
-            }`}
+            className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-[#18171D] px-4 text-[11px] font-semibold text-white disabled:bg-neutral-200 disabled:text-neutral-400"
           >
-            {saving ? "Saving..." : "Save availability"}
+            {saving && (
+              <i className="size-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            )}
+            {saving ? "Saving…" : "Save availability"}
           </button>
         </div>
       </div>
@@ -635,18 +600,18 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
           <CardText>
             Set what each call costs. Fans and brands see these prices when they book.
           </CardText>
-          <div className="mt-4 grid grid-cols-[90px_repeat(3,1fr)] items-center gap-3">
+          <div className="mt-4 grid grid-cols-[56px_repeat(3,minmax(0,1fr))] items-center gap-2 sm:grid-cols-[90px_repeat(3,1fr)] sm:gap-3">
             <span />
             {DURATIONS.map((m) => (
               <span key={m} className="text-[10px] text-neutral-400">{m} min</span>
             ))}
             {["Video", "Voice"].map((t) => (
               <Fragment key={t}>
-                <span className="text-[11px] font-semibold text-neutral-800">{t} call</span>
+                <span className="text-[11px] font-semibold text-neutral-800">{t}<span className="hidden sm:inline"> call</span></span>
                 {DURATIONS.map((m) => (
                   <label
                     key={m}
-                    className="flex h-8 items-center gap-1 rounded-lg border border-[#E2E0E6] bg-white px-3 text-xs focus-within:border-neutral-900"
+                    className="flex h-8 items-center gap-1 rounded-lg border border-[#E2E0E6] bg-white px-2 text-xs focus-within:border-neutral-900 sm:px-3"
                   >
                     <span className="text-neutral-400">₹</span>
                     <input
@@ -678,13 +643,13 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
                 const h = hours[d];
                 const adding = edit && edit.day === d && edit.idx === h.slots.length;
                 return (
-                  <div key={d} className="flex items-start gap-3 border-t border-neutral-100 py-3 first:border-t-0">
+                  <div key={d} className="flex flex-wrap items-start gap-x-3 gap-y-2 border-t border-neutral-100 py-3 first:border-t-0 sm:flex-nowrap">
                     <span className="mt-1.5">
                       <Checkbox checked={h.on} onChange={() => toggleDay(d)} label={`${d} available`} />
                     </span>
-                    <span className={`mt-1.5 w-20 text-[11px] font-semibold ${h.on ? "text-neutral-900" : "text-neutral-400"}`}>{d}</span>
+                    <span className={`mt-1.5 flex-1 text-[11px] font-semibold sm:w-20 sm:flex-none ${h.on ? "text-neutral-900" : "text-neutral-400"}`}>{d}</span>
 
-                    <div className="flex flex-1 flex-wrap items-center gap-2">
+                    <div className="order-last flex w-full flex-wrap items-center gap-2 pl-7 sm:order-none sm:w-auto sm:flex-1 sm:pl-0">
                       {!h.on ? (
                         <span className="mt-1.5 text-[10px] text-neutral-400">Unavailable</span>
                       ) : (
@@ -698,7 +663,7 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
                                 onClick={() => startEdit(d, i)}
                                 className="h-7 rounded-lg border border-[#E2E0E6] bg-white px-3 text-[10px] font-medium text-neutral-800 hover:border-neutral-400"
                               >
-                                {slotLabel(sl)}
+                                {sl.s} – {sl.e}
                               </button>
                             ),
                           )}
@@ -744,7 +709,7 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
           </Card>
 
           {/* Right column */}
-          <div className="flex flex-col gap-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:flex lg:flex-col">
             <Card>
               <CardTitle>Unavailable days</CardTitle>
               <CardText>
@@ -819,11 +784,11 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
       )}
 
       {/* Floating booking page bar */}
-      <div className="fixed bottom-5 right-6 z-10 flex items-center gap-2.5 rounded-full border border-neutral-200 bg-white py-1.5 pl-3 pr-1.5 shadow-lg">
+      <div className="fixed bottom-4 left-4 right-4 z-10 flex items-center gap-2.5 rounded-full border border-neutral-200 bg-white py-1.5 pl-3 pr-1.5 shadow-lg sm:left-auto sm:right-6 sm:bottom-5">
         <Language sx={{ fontSize: 14 }} className="text-neutral-500" />
-        <div className="leading-tight">
+        <div className="min-w-0 flex-1 leading-tight sm:flex-none">
           <p className="text-[8px] text-neutral-400">Your booking page</p>
-          <p className="text-[10px] font-semibold text-neutral-900">{link}</p>
+          <p className="truncate text-[10px] font-semibold text-neutral-900">{link}</p>
         </div>
         <button onClick={copyLink} className="h-7 rounded-full border border-neutral-200 px-3 text-[10px] font-semibold text-neutral-800">
           {copied ? "Copied" : "Copy"}
@@ -851,41 +816,38 @@ export default function Availability({ user, onBack, onSaved, guardRef }) {
 
       {/* Changes Saved toast */}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-lg">
+        <div className="fixed bottom-20 left-1/2 z-30 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-lg sm:bottom-6">
           <Check sx={{ fontSize: 14 }} /> Availability saved. New hours apply to new bookings.
         </div>
       )}
 
-      {/* Unsaved changes: C41 (leaving the page) and C42 (switching tabs) */}
+      {/* Unsaved changes: leaving the page, or switching tabs */}
       {pending && (
-        <Modal open onClose={() => setPending(null)} width={340}>
-          {/* -m-4 trims the Modal's 36px padding to 20px, as in the frames */}
-          <div className="-m-4 text-left">
-            <h2 className="text-[13px] font-semibold text-[#18171D]">
-              Save changes to {tabName.toLowerCase()}?
-            </h2>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-neutral-500">
+        <Modal open onClose={() => setPending(null)} width={380}>
+          <div className="text-left">
+            <h2 className="text-base font-semibold text-slate-800">Save changes to {tabName.toLowerCase()}?</h2>
+            <p className="mt-1.5 text-xs text-neutral-500">
               {pending.kind === "leave"
                 ? `You changed your ${what}. If you leave now, these changes won't be saved.`
                 : `You changed your ${what}. Save them before you switch to ${pending.to}, or they'll be lost.`}
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-2 gap-3">
               <button
                 onClick={() => { const go = pending.go; setPending(null); restore(); go(); }}
-                className="h-8 rounded-lg border border-[#E2E0E6] bg-white text-[10px] font-semibold text-[#18171D]"
+                className="h-9 rounded-lg border border-[#E2E0E6] bg-white text-sm font-semibold text-neutral-800"
               >
                 Discard
               </button>
               <button
                 onClick={() => { const go = pending.go; setPending(null); save(go); }}
-                className="h-8 rounded-lg bg-[#18171D] text-[10px] font-semibold text-white"
+                className="h-9 rounded-lg bg-[#18171D] text-sm font-semibold text-white"
               >
                 {pending.kind === "leave" ? "Save and leave" : "Save availability"}
               </button>
             </div>
             <button
               onClick={() => setPending(null)}
-              className="mt-3 block w-full text-center text-[10px] font-medium text-neutral-600"
+              className="mt-3 block w-full text-center text-xs font-medium text-neutral-500"
             >
               {pending.kind === "leave" ? "Keep editing" : `Stay on ${tabName}`}
             </button>
