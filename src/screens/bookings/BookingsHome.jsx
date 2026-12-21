@@ -16,7 +16,7 @@ const Dot = ({ name }) => (
 );
 
 const Label = ({ children, count, right }) => (
-  <div className="mb-2 flex items-center justify-between">
+  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
     <span className="flex items-center gap-1.5 text-[8px] font-medium tracking-[0.12em] text-neutral-500">
       {children}
       <span className="rounded bg-neutral-100 px-1.5 py-px text-[8px] font-semibold tracking-normal text-[#353241]">
@@ -37,7 +37,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
   const [declining, setDeclining] = useState(null); // Decline -> explanation modal
   const [menu, setMenu] = useState(null);
   const [cancelAll, setCancelAll] = useState(false);
-  const [declined, setDeclined] = useState(false); // true = "After Decline" frame (C32)
+  const [declined, setDeclined] = useState(false);
   const [toast, setToast] = useState(null); // { msg, undo }
   const timer = useRef(null);
 
@@ -104,36 +104,32 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
         </div>
         <button
           onClick={onManage}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E2E0E6] bg-white px-3 text-[10px] font-semibold"
+          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-[#E2E0E6] bg-white px-3 text-[10px] font-semibold sm:w-auto"
         >
           <Icon name="calendar" size={12} /> Manage availability & Pricing
         </button>
       </div>
 
-      {/* Stats + divider: only in the "After Decline" frame (C32), not in C49 */}
-      {declined && (
-        <>
-          <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {STATS.map(([label, value], i) => (
-              <div key={label} className="rounded-xl border border-[#E2E0E6] bg-white p-2.5">
-                <div className="rounded-lg bg-[#F4F4F6] px-3 py-2">
-                  <p className="flex items-center gap-1.5 text-[10px] text-neutral-500">
-                    <Icon name={STAT_ICONS[i]} size={12} className="text-violet-500" /> {label}
-                  </p>
-                  <p className="mt-0.5 pl-[18px] text-xs font-semibold text-[#18171D]">{value}</p>
-                </div>
-                <p className="mt-3 flex items-center gap-1.5 px-1 pb-0.5 text-[10px] text-neutral-400">
-                  <Icon name="trend" size={12} className="text-emerald-600" />
-                  <span className="font-semibold text-emerald-600">+12</span> from last week
-                </p>
-              </div>
-            ))}
+      {/* Stats */}
+      <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        {STATS.map(([label, value], i) => (
+          <div key={label} className="rounded-xl border border-[#E2E0E6] bg-white p-2.5">
+            <div className="rounded-lg bg-[#F4F4F6] px-3 py-2">
+              <p className="flex items-center gap-1.5 text-[10px] text-neutral-500">
+                <Icon name={STAT_ICONS[i]} size={12} className="text-violet-500" /> {label}
+              </p>
+              <p className="mt-0.5 pl-[18px] text-xs font-semibold text-[#18171D]">{value}</p>
+            </div>
+            <p className="mt-3 flex items-center gap-1.5 px-1 pb-0.5 text-[10px] text-neutral-400">
+              <Icon name="trend" size={12} className="text-emerald-600" />
+              <span className="font-semibold text-emerald-600">+12</span> from last week
+            </p>
           </div>
-          <div className="mt-5 border-t border-[#E9E9EE]" />
-        </>
-      )}
+        ))}
+      </div>
+      <div className="mt-5 border-t border-[#E9E9EE]" />
 
-      <div className={`${declined ? "mt-4" : "mt-6"} grid items-start gap-4 lg:grid-cols-[2.2fr_1fr]`}>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[2.2fr_1fr]">
         {/* Left column */}
         <div>
           <div className="mb-3 flex justify-end">
@@ -162,7 +158,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
             {list.map((r) => (
               <div
                 key={r.id}
-                className={`rounded-xl border bg-white p-3.5 ${
+                className={`rounded-xl border bg-white p-3 sm:p-3.5 ${
                   panel?.id === r.id ? "border-[#18171D]" : "border-[#E2E0E6]"
                 }`}
               >
@@ -175,7 +171,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
                         <Icon name={typeIcon(r.type)} size={10} /> {r.type} · {r.mins} min
                       </span>
                     </div>
-                    <p className="mt-1 pl-[22px] text-[9px] text-neutral-500">{r.handle} · {r.note}</p>
+                    <p className="mt-1 pl-[22px] text-[9px] leading-snug text-neutral-500">{r.handle} · {r.note}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
                     <span className="text-xs font-semibold text-[#18171D]">{inr(r.price)}</span>
@@ -231,7 +227,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
                 const cp = c.soon ? phase : "idle";
                 const today = c.dow === "TODAY";
                 return (
-                  <div key={c.id} className="flex items-center gap-3 border-b border-[#EFEFF2] px-3.5 py-3 last:border-b-0">
+                  <div key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#EFEFF2] px-3 py-3 last:border-b-0 sm:px-3.5">
                     <div
                       className={`w-10 shrink-0 rounded-lg py-1.5 text-center leading-tight ${
                         today ? "bg-[#18171D] text-white" : "border border-[#E9E9EE] bg-[#F4F4F6]"
@@ -240,13 +236,15 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
                       <p className={`text-[7px] font-medium ${today ? "text-neutral-300" : "text-neutral-500"}`}>{c.dow}</p>
                       <p className="text-sm font-semibold">{c.day}</p>
                     </div>
-                    <Dot name={c.name} />
-                    <div className="min-w-0 flex-1">
+                    <span className="hidden sm:contents"><Dot name={c.name} /></span>
+                    <div className="min-w-[130px] flex-1">
                       <p className="text-[10px] font-semibold text-[#18171D]">{c.name}</p>
-                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-[9px] text-neutral-500">
-                        <Icon name={typeIcon(c.type)} size={10} /> {lineOf(c)}
+                      <p className="mt-0.5 flex items-start gap-1.5 text-[9px] leading-snug text-neutral-500">
+                        <span className="mt-px shrink-0"><Icon name={typeIcon(c.type)} size={10} /></span> {lineOf(c)}
                       </p>
                     </div>
+
+                    <div className="ml-auto flex items-center gap-2">
 
                     {c.soon && cp === "idle" && (
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-medium">
@@ -309,6 +307,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
                         </>
                       )}
                     </div>
+                    </div>
                   </div>
                 );
               })}
@@ -328,7 +327,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
         </div>
 
         {/* Right column */}
-        <div className="flex flex-col gap-3">
+        <div className="order-first flex flex-col gap-3 lg:order-none">
           {declined && (
             <>
               <div className="grid grid-cols-2 gap-3">
@@ -409,6 +408,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
               View all <Icon name="chevronRight" size={11} />
             </button>
           </div>
+
         </div>
       </div>
 
@@ -444,7 +444,7 @@ export default function BookingsHome({ user = {}, phase = "idle", onManage, onJo
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-1500 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-[#16A34A] px-3 py-2 text-[10px] font-medium text-white shadow-lg">
+        <div className="fixed bottom-4 left-1/2 z-1500 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-lg bg-[#16A34A] px-3 py-2 text-[10px] font-medium text-white shadow-lg">
           <Icon name="check" size={12} /> {toast.msg}
           {toast.undo && (
             <button onClick={toast.undo} className="ml-1 font-bold underline">
