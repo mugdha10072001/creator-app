@@ -3,6 +3,43 @@ import CalendarMonthOutlined from "@mui/icons-material/CalendarMonthOutlined";
 import Check from "@mui/icons-material/Check";
 import HandshakeOutlined from "@mui/icons-material/HandshakeOutlined";
 
+/* Preview card used in the hero (absolute on desktop, inline on mobile/tablet) */
+function Preview() {
+  return (
+    <>
+        <div className="-rotate-3 rounded-xl bg-white p-2.5 text-neutral-900 shadow-lg">
+          <div className="flex items-start gap-1.5">
+            <span className="grid size-4 shrink-0 place-items-center rounded-full bg-neutral-100 text-[8px]">
+              P
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] font-semibold leading-tight">
+                Priya Sharma
+              </p>
+              <p className="text-[7px] leading-tight text-neutral-500">
+                Video · 30 min · Thu 4:00 PM
+              </p>
+            </div>
+            <span className="text-[9px] font-semibold">₹1,500</span>
+          </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+            <button className="h-6 rounded-md border border-neutral-200 text-[9px] font-semibold">
+              Decline
+            </button>
+            <button className="h-6 rounded-md bg-[#18171D] text-[9px] font-semibold text-white">
+              Accept
+            </button>
+          </div>
+        </div>
+
+        <span className="relative left-3 top-2 inline-flex w-fit items-center gap-1 rounded-full bg-white px-2 py-1 text-[8px] font-semibold text-neutral-900 shadow">
+          <HandshakeOutlined sx={{ fontSize: 10 }} />
+          Nike wants a collab call
+        </span>
+    </>
+  );
+}
+
 export default function BookingsIntro({ done = 0, onSetup }) {
   return (
     <div className="w-full">
@@ -15,9 +52,9 @@ export default function BookingsIntro({ done = 0, onSetup }) {
       </p>
 
       {/* Hero */}
-      <section className="relative mt-5 overflow-hidden rounded-2xl bg-[#18171D] px-9 py-10 text-white">
+      <section className="relative mt-5 overflow-hidden rounded-2xl bg-[#18171D] px-5 py-7 text-white sm:px-9 sm:py-10">
         {/* Concentric rings */}
-        <div className="pointer-events-none absolute right-0 top-1/2 hidden size-[420px] -translate-y-1/2 translate-x-[12%] md:block">
+        <div className="pointer-events-none absolute right-0 top-1/2 hidden size-[420px] -translate-y-1/2 translate-x-[12%] lg:block">
           {["size-[420px]", "size-[300px]", "size-[180px]"].map((s) => (
             <span
               key={s}
@@ -31,7 +68,7 @@ export default function BookingsIntro({ done = 0, onSetup }) {
           <p className="text-[9px] tracking-[0.18em] text-neutral-400">
             BOOKINGS · 1:1 CALLS
           </p>
-          <h2 className="mt-4 text-2xl font-semibold leading-[1.15] tracking-tight">
+          <h2 className="mt-4 text-xl font-semibold leading-[1.15] sm:text-2xl tracking-tight">
             Get paid for your time, and let brands come to you
           </h2>
           <p className="mt-4 text-[11px] leading-relaxed text-neutral-400">
@@ -50,43 +87,20 @@ export default function BookingsIntro({ done = 0, onSetup }) {
           </p>
         </div>
 
-        {/* Right preview */}
-        <div className="absolute right-12 top-1/2 hidden w-[165px] -translate-y-1/2 md:block">
-          <div className="-rotate-3 rounded-xl bg-white p-2.5 text-neutral-900 shadow-lg">
-            <div className="flex items-start gap-1.5">
-              <span className="grid size-4 shrink-0 place-items-center rounded-full bg-neutral-100 text-[8px]">
-                P
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-semibold leading-tight">
-                  Priya Sharma
-                </p>
-                <p className="text-[7px] leading-tight text-neutral-500">
-                  Video · 30 min · Thu 4:00 PM
-                </p>
-              </div>
-              <span className="text-[9px] font-semibold">₹1,500</span>
-            </div>
-            <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-              <button className="h-6 rounded-md border border-neutral-200 text-[9px] font-semibold">
-                Decline
-              </button>
-              <button className="h-6 rounded-md bg-[#18171D] text-[9px] font-semibold text-white">
-                Accept
-              </button>
-            </div>
-          </div>
+        {/* Right preview: desktop (floats beside the copy) */}
+        <div className="absolute right-12 top-1/2 hidden w-[165px] -translate-y-1/2 lg:block">
+          <Preview />
+        </div>
 
-          <span className="relative left-3 top-2 inline-flex w-fit items-center gap-1 rounded-full bg-white px-2 py-1 text-[8px] font-semibold text-neutral-900 shadow">
-            <HandshakeOutlined sx={{ fontSize: 10 }} />
-            Nike wants a collab call
-          </span>
+        {/* Preview: mobile + tablet (sits under the copy) */}
+        <div className="relative mt-6 w-[190px] lg:hidden">
+          <Preview />
         </div>
       </section>
 
       {/* Get started */}
       <section className="mt-4 rounded-xl border border-neutral-200 bg-white">
-        <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-neutral-200 px-4 py-3 sm:px-5">
           <span className="text-[9px] tracking-[0.18em] text-neutral-400">
             GET STARTED · 1 STEP + 1 OPTIONAL
           </span>
@@ -101,7 +115,7 @@ export default function BookingsIntro({ done = 0, onSetup }) {
           </span>
         </div>
 
-        <div className="grid md:grid-cols-2 md:divide-x md:divide-neutral-200">
+        <div className="grid divide-y divide-neutral-200 md:grid-cols-2 md:divide-x md:divide-y-0">
           {/* Step 1 */}
           <div className="p-5">
             <span className="grid size-5 place-items-center rounded bg-neutral-100 text-[10px] text-neutral-600">
