@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import MenuIcon from "@mui/icons-material/Menu";
+import CloseIcon from "@mui/icons-material/Close";
 import Sidebar from "../components/Sidebar.jsx";
 import Modal from "../components/Modal.jsx";
 import CallNotification from "../components/CallNotification.jsx";
@@ -18,6 +20,7 @@ export default function Dashboard({ user }) {
   const [phase, setPhase] = useState("idle"); // idle | window | live
   const [noteOpen, setNoteOpen] = useState(false);
   const [joined, setJoined] = useState(null);
+  const [navOpen, setNavOpen] = useState(false); // mobile / tablet drawer
   const guardRef = useRef(null); // Availability registers its unsaved-changes guard here
   const name = user.first || "Aanya";
   const kabir = UPCOMING[0];
@@ -46,6 +49,7 @@ export default function Dashboard({ user }) {
   };
   const openBookings = () => navigate(hoursDone ? "bookings" : "intro");
   const onNavigate = (label) => {
+    setNavOpen(false);
     if (label === "Bookings") openBookings();
     else if (label === "Home") navigate("home");
   };
@@ -61,13 +65,55 @@ export default function Dashboard({ user }) {
 
   return (
     <div className="flex min-h-screen bg-white font-geist text-[#353241]">
-      <Sidebar
-        user={user}
-        active={view === "home" ? "Home" : "Bookings"}
-        onNavigate={onNavigate}
-      />
+      {/* Sidebar: always visible from md up */}
+      <div className="hidden md:block">
+        <Sidebar
+          user={user}
+          active={view === "home" ? "Home" : "Bookings"}
+          onNavigate={onNavigate}
+        />
+      </div>
 
-      <main className="min-w-0 flex-1 px-8 py-8 pb-28">
+      {/* Sidebar: slide-over drawer on mobile */}
+      {navOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setNavOpen(false)}
+          />
+          <div className="relative h-full w-fit max-w-[85vw] overflow-y-auto bg-white shadow-xl">
+            <button
+              aria-label="Close menu"
+              onClick={() => setNavOpen(false)}
+              className="absolute right-2 top-2 z-10 grid size-8 place-items-center rounded-lg text-neutral-500"
+            >
+              <CloseIcon sx={{ fontSize: 18 }} />
+            </button>
+            <Sidebar
+              user={user}
+              active={view === "home" ? "Home" : "Bookings"}
+              onNavigate={onNavigate}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar: mobile only */}
+        <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-[#E2E0E6] bg-white px-4 md:hidden">
+          <button
+            aria-label="Open menu"
+            onClick={() => setNavOpen(true)}
+            className="grid size-8 place-items-center rounded-lg border border-[#E2E0E6] text-neutral-700"
+          >
+            <MenuIcon sx={{ fontSize: 18 }} />
+          </button>
+          <span className="flex items-center gap-2 text-xs font-semibold text-[#18171D]">
+            <i className="size-4 rounded bg-[#18171D]" /> Creators.app
+          </span>
+        </header>
+
+      <main className="min-w-0 flex-1 px-4 py-5 pb-28 sm:px-6 md:px-8 md:py-8">
         {view === "intro" && (
           <BookingsIntro
             done={hoursDone ? 1 : 0}
@@ -129,6 +175,7 @@ export default function Dashboard({ user }) {
           </div>
         )}
       </main>
+      </div>
 
       {noteOpen && phase !== "idle" && (
         <CallNotification
